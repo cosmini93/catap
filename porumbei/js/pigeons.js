@@ -1,26 +1,37 @@
 // Modelul porumbelului: geometrii colorate pe vertex, desenate instanțiat (6 apeluri pentru tot stolul).
 import * as T from '../vendor/three.module.min.js';
+import { birdMaterial } from './look.js';
 
 const C = h => new T.Color(h);
 const mix = (a, b, t) => a.clone().lerp(b, Math.min(1, Math.max(0, t)));
 
 // Lipește mai multe geometrii într-una singură, păstrând normalele și culorile.
 export function merge(list) {
-  const pos = [], nor = [], col = [];
+  const pos = [], nor = [], col = [], mt = [];
   for (let g of list) {
+    const k = g.userData.mat || 0;
     if (g.index) g = g.toNonIndexed();
     const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
     for (let i = 0; i < p.count; i++) {
       pos.push(p.getX(i), p.getY(i), p.getZ(i));
       nor.push(n.getX(i), n.getY(i), n.getZ(i));
-      c ? col.push(c.getX(i), c.getY(i), c.getZ(i)) : col.push(1, 1, 1);
+      c ? col.push(c.getX(i), c.getY(i), c.getZ(i)) : col.push(1, 1, 1); mt.push(k);
     }
   }
   const out = new T.BufferGeometry();
   out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  out.setAttribute('color', new T.Float32BufferAttribute(col, 3)); out.setAttribute('mat', new T.Float32BufferAttribute(mt, 1));
   return out;
+}
+
+export function box(w, h, d, c = Math.min(0.07, w * 0.22, h * 0.22, d * 0.22)) { // cutie cu muchii teșite și normale netede
+  const P = [], N = [], H = [w / 2, h / 2, d / 2], pt = (s, a) => s.map((v, i) => v * (H[i] - (i === a ? 0 : c))), nm = (s, a) => s.map((v, i) => i === a ? v : 0);
+  const tri = (...q) => { const [a, b, e] = q.map(k => k.p), u = b.map((v, i) => v - a[i]), t = e.map((v, i) => v - a[i]), x = [u[1] * t[2] - u[2] * t[1], u[2] * t[0] - u[0] * t[2], u[0] * t[1] - u[1] * t[0]], m = [0, 1, 2].map(i => q[0].n[i] + q[1].n[i] + q[2].n[i]); if (x[0] * m[0] + x[1] * m[1] + x[2] * m[2] < 0) q.reverse(); for (const k of q) { P.push(...k.p); N.push(...k.n); } };
+  const V = (s, a) => ({ p: pt(s, a), n: nm(s, a) }), S = [-1, 1];
+  for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, e = (a + 2) % 3; for (const s of S) { const q = (x, y) => { const v = [0, 0, 0]; v[a] = s; v[b] = x; v[e] = y; return V(v, a); }; tri(q(-1, -1), q(1, -1), q(1, 1)); tri(q(-1, -1), q(1, 1), q(-1, 1)); for (const x of S) { const r = (ax, y) => { const v = [0, 0, 0]; v[a] = s; v[b] = x; v[e] = y; return V(v, ax); }; tri(r(a, -1), r(b, -1), r(b, 1)); tri(r(a, -1), r(b, 1), r(a, 1)); } } }
+  for (const x of S) for (const y of S) for (const z of S) tri(V([x, y, z], 0), V([x, y, z], 1), V([x, y, z], 2));
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g;
 }
 
 export function paint(g, fn) {
@@ -43,7 +54,7 @@ function warp(g, fn) {
 const GREY = C('#8d98ab'), PALE = C('#b9c1cd'), DARK = C('#343a49'), CHEST = C('#8d7c9c'), GREEN = C('#1f8f72'), PLUM = C('#8a3f8f'), HEAD = C('#5c6a80');
 
 function bodyGeo() {
-  const b = warp(new T.SphereGeometry(1, 22, 16), v => {
+  const b = warp(new T.SphereGeometry(1, 28, 20), v => {
     const back = Math.max(0, -v.z);
     const w = 0.33 * (1 - 0.45 * back * back), h = 0.31 * (1 - 0.42 * back);
     v.set(v.x * w, v.y * h + 0.04 * back + 0.1 * Math.max(0, v.z), v.z * (v.z < 0 ? 0.56 : 0.42));
@@ -65,19 +76,21 @@ function bodyGeo() {
 }
 
 function headGeo() { // originea e la baza gâtului
-  const neck = new T.CylinderGeometry(0.115, 0.235, 0.42, 16, 5, true);
-  warp(neck, v => { v.y += 0.12; v.z += 0.1 * (v.y - 0.05) - 0.02; });
+  const neck = new T.CylinderGeometry(0.112, 0.262, 0.5, 20, 9, true);
+  warp(neck, v => { const f = Math.max(0, 0.02 - v.y) * 1.1; v.x *= 1 - f * 0.35; v.z *= 1 - f * 0.5; v.y += 0.085; v.z += 0.1 * (v.y - 0.05) - 0.03; });
   paint(neck, (x, y, z) => {
     const s = Math.sin(y * 15 + z * 7) * 0.5 + 0.5;
-    return mix(mix(PLUM, GREEN, s), HEAD, (y - 0.22) * 9);
+    return mix(CHEST, mix(mix(PLUM, GREEN, s), HEAD, (y - 0.22) * 9), (y + 0.13) * 7);
   });
-  const sk = warp(new T.SphereGeometry(0.16, 16, 12), v => { v.z *= 1.14; v.y = v.y * 0.98 + 0.37; v.z += 0.06; });
+  const sk = warp(new T.SphereGeometry(0.16, 20, 16), v => { v.z *= 1.14; v.y = v.y * 0.98 + 0.37; v.z += 0.06; });
   paint(sk, HEAD);
   const beak = warp(new T.ConeGeometry(0.055, 0.22, 8), v => { const y = v.y; v.y = v.z * 0.9 + 0.345 - (y + 0.08) * 0.25; v.z = y + 0.31; });
   paint(beak, '#5b4d55');
   const cere = new T.SphereGeometry(0.034, 8, 6); cere.scale(1.1, 0.62, 1); cere.translate(0, 0.374, 0.246); paint(cere, '#f1ece6');
   const parts = [neck, sk, beak, cere];
   for (const s of [-1, 1]) {
+    const w = new T.SphereGeometry(0.054, 10, 8); w.scale(0.45, 1, 1); w.translate(s * 0.139, 0.405, 0.1); parts.push(paint(w, '#a9b0b8'));
+    const gl = new T.SphereGeometry(0.009, 6, 5); gl.translate(s * 0.172, 0.417, 0.113); parts.push(paint(gl, '#ffffff'));
     const e = new T.SphereGeometry(0.046, 10, 8); e.scale(0.5, 1, 1); e.translate(s * 0.142, 0.405, 0.1); paint(e, '#ff8a1f');
     const p = new T.SphereGeometry(0.024, 8, 6); p.scale(0.5, 1, 1); p.translate(s * 0.162, 0.405, 0.104); paint(p, '#120c10');
     parts.push(e, p);
@@ -97,8 +110,10 @@ function wingGeo(s) { // originea e la umăr
     if ((d > 0.34 && d < 0.4) || (d > 0.46 && d < 0.52)) return DARK;
     return mix(PALE, GREY, 0.25 + d);
   });
-  if (s < 0) g.scale(1, 1, 1);
-  return g;
+  // pene lungi, așezate în evantai spre coadă
+  const parts = [g];
+  for (let i = 0; i < 5; i++) { const f = warp(new T.SphereGeometry(1, 8, 6), v => { v.set(v.x * 0.014, v.y * 0.04, v.z * 0.25); }); f.rotateX(0.05 + i * 0.05); f.translate(s * (0.012 + i * 0.006), 0.03 - i * 0.042, -0.62 + i * 0.045); paint(f, (x, y, z) => mix(DARK, GREY, (z + 0.72) * 3)); parts.push(f); }
+  return merge(parts);
 }
 
 function legGeo() { // originea la șold
@@ -177,16 +192,18 @@ function trs(m, x, y, z, rx, ry, rz, s = 1) { e.set(rx, ry, rz, 'YXZ'); q.setFro
 export class FlockMesh {
   constructor(scene, max) {
     this.max = max;
-    const mat = new T.MeshLambertMaterial({ vertexColors: true });
-    const mk = (g, col) => {
-      const m = new T.InstancedMesh(g, mat, max); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false;
+    const M = { body: birdMaterial('body'), head: birdMaterial('head'), wing: birdMaterial('wing'), plain: birdMaterial('plain') };
+    const mk = (g, col, mat = M.plain) => {
+      const m = new T.InstancedMesh(g, mat, max); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
       if (col) m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3);
       scene.add(m); return m;
     };
-    this.body = mk(bodyGeo(), 1); this.head = mk(headGeo(), 1); this.wl = mk(wingGeo(-1), 1); this.wr = mk(wingGeo(1), 1);
+    this.body = mk(bodyGeo(), 1, M.body); this.head = mk(headGeo(), 1, M.head); this.wl = mk(wingGeo(-1), 1, M.wing); this.wr = mk(wingGeo(1), 1, M.wing);
     this.ll = mk(legGeo()); this.lr = mk(legGeo());
     this.gun = mk(gunGeo()); this.rifle = mk(sniperGeo());
     this.all = [this.body, this.head, this.wl, this.wr, this.ll, this.lr, this.gun, this.rifle];
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(20,14,24,.62)'); gr.addColorStop(0.55, 'rgba(20,14,24,.3)'); gr.addColorStop(1, 'rgba(20,14,24,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    this.blob = new T.InstancedMesh(new T.PlaneGeometry(1.15, 1.45).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), max); this.blob.frustumCulled = false; this.blob.renderOrder = 1; scene.add(this.blob); this.all.push(this.blob);
     this.hats = {};
     for (const h of HATS) { const m = mk(hatGeo(h.id)); this.hats[h.id] = m; this.all.push(m); }
   }
@@ -197,6 +214,7 @@ export class FlockMesh {
       if (b.hidden || n >= this.max) continue;
       const s = b.scale || 1, air = b.air || 0, peck = b.peck || 0, bow = b.bow || 0;
       const sq = b.squash || 0;
+      const gy = b.gy ?? b.y, bs = Math.max(0.01, 1 - (b.y - gy) * 0.3); trs(base, b.x, gy + 0.025, b.z, 0, b.yaw, 0, s * bs); this.blob.setMatrixAt(n, base);
       trs(base, b.x, b.y, b.z, 0, b.yaw, 0, s);
       // corp
       trs(loc, 0, 0.53 - peck * 0.05 - bow * 0.06 + Math.abs(Math.sin(b.step)) * 0.018 + sq, 0, peck * 0.42 + bow * 0.24 + air * 0.12, 0, (b.sway || 0));

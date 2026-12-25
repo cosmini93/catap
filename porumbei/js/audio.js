@@ -11,6 +11,7 @@ export function initAudio() {
   noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   timer = setInterval(tick, 40); next = ac.currentTime + 0.1;
 }
+export function resumeAudio() { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }
 export function setSound(v) { audio.on = v; if (out) out.gain.setTargetAtTime(v ? 0.8 : 0, ac.currentTime, 0.03); }
 export function suspend(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Operațiunea Gugu</title>
-<meta name="claude:search" content="Un joc 3D pentru telefon, în română, în care ești un porumbel spion ascuns într-un stol. Ciugulești și guguiești ca să nu fii descoperit, găsești cei șapte agenți rivali și îi scoți din joc cu revolverul. Trei hărți colorate: parc, gară și acoperiș. Joc de deducție și împușcături împotriva calculatorului, în stil Pigeon Agents.">
+<meta name="claude:search" content="Un joc 3D pentru telefon, în română, în care ești un porumbel spion ascuns într-un stol. Ciugulești și guguiești ca să nu fii descoperit, găsești cei șapte agenți rivali și îi scoți din joc. Trei hărți: parc, gară, acoperiș. Joc de deducție și împușcături în stil Pigeon Agents. Se joacă singur sau cu până la opt oameni, într-o cameră cu cod.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b6d65">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,6 +31,7 @@
   <div id="hurt"></div>
   <div id="threat"><i></i></div>
   <div id="cross"><i></i></div>
+  <p id="ghost"></p>
   <div id="top">
     <div id="info"><b id="n-ag">7</b><span>rivali</span><b id="n-fl">34</b><span>în stol</span></div>
     <div id="clock">2:50</div>
@@ -59,9 +60,30 @@
     <div class="row" role="radiogroup" aria-label="Harta" id="maps"></div>
     <div class="row" role="radiogroup" aria-label="Dificultatea" id="levels"></div>
     <div id="hats" role="radiogroup" aria-label="Pălăria"></div>
-    <div class="go"><button id="play" class="big">Intră în stol</button><button id="how" class="alt">Cum se joacă</button></div>
+    <button id="play" class="big">Joacă singur</button>
+    <div class="two"><button id="friends" class="alt">Cu prietenii</button><button id="how" class="alt">Cum se joacă</button></div>
   </section>
 </main>
+
+<div id="meet" class="screen modal" hidden><section class="sheet">
+  <h2>Cu prietenii</h2>
+  <label class="field" for="nick">Numele tău de agent<input id="nick" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+  <button id="mk" class="big">Deschide o cameră</button>
+  <form id="jf"><label class="field" for="code">Ai primit un cod?<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 litere"></label><button class="alt" id="go">Intră</button></form>
+  <div id="open"></div>
+  <p id="m-msg" role="status"></p>
+  <button id="m-back" class="link">Înapoi la meniu</button>
+</section></div>
+
+<div id="lobby" class="screen modal" hidden><section class="sheet">
+  <div class="code"><div><span>Codul camerei</span><b id="l-code"></b></div><button id="l-copy" class="alt">Copiază</button></div>
+  <ul id="l-list"></ul>
+  <div id="l-host"><div class="row" role="radiogroup" aria-label="Harta" id="l-maps"></div><div class="row" role="radiogroup" aria-label="Dificultatea" id="l-levels"></div>
+  <label class="set">Completează până la 8 agenți<input type="checkbox" id="l-fill" checked></label></div>
+  <p id="l-msg" role="status"></p>
+  <button id="l-go" class="big">Pornește misiunea</button>
+  <button id="l-back" class="link">Ieși din cameră</button>
+</section></div>
 
 <div id="help" class="screen modal" hidden><section class="sheet">
   <h2>Cum se joacă</h2>
@@ -72,6 +94,7 @@
     <li style="--b:#0b6d65"><svg><use href="#i-gun"/></svg><p><b>Trage doar când ești sigur.</b> Un porumbel nevinovat împușcat te demască 8 secunde.</p></li>
     <li style="--b:#0b6d65"><svg><use href="#i-wing"/></svg><p><b>Nu te opri când ești țintit.</b> Aleargă, zboară sau ascunde-te după ceva. Stolul se rărește, așa că nu aștepta prea mult.</p></li>
   </ul>
+  <p class="keys">Cu prietenii: unul deschide o cameră, ceilalți intră cu codul. Fiecare vede doar stolul, nu și cine sunt agenții. Gazda trebuie să țină jocul deschis pe ecran.</p>
   <p class="keys">Pe telefon: degetul stâng te mișcă (împinge până la margine ca să alergi), cel drept rotește camera. Pe calculator: W A S D, Shift aleargă, mouse, click sau F trage, E ciugulește, Q guguie, Space zboară, Z binoclu, R reîncarcă, G grenadă.</p>
   <button id="help-ok" class="big">Am înțeles</button>
 </section></div>
@@ -79,6 +102,7 @@
 <div id="paused" class="screen modal" hidden><section class="sheet">
   <h2>Pauză</h2>
   <label class="set">Sunet<input type="checkbox" id="s-sound" checked></label>
+  <div class="set">Grafica<div class="row" role="radiogroup" aria-label="Grafica" id="s-gfx"></div></div>
   <label class="set">Viteza camerei<input type="range" id="s-sens" min="0.4" max="2" step="0.1" value="1"></label>
   <div class="go"><button id="resume" class="big">Continuă</button><button id="quit" class="alt">Ieși din misiune</button></div>
 </section></div>
@@ -86,6 +110,7 @@
 <div id="end" class="screen modal" hidden><section class="sheet">
   <h2 id="e-t"></h2><p id="e-s" class="lead"></p>
   <dl><div><dt>Rivali găsiți</dt><dd id="e-k"></dd></div><div><dt>Nevinovați</dt><dd id="e-w"></dd></div><div><dt>Precizie</dt><dd id="e-a"></dd></div></dl>
+  <ol id="rank"></ol>
   <p id="e-h"></p>
   <div class="go"><button id="again" class="big">Încă o dată</button><button id="home" class="alt">Meniu</button></div>
 </section></div>

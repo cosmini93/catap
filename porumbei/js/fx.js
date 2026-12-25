@@ -7,10 +7,10 @@ export class FX {
   constructor(scene) {
     this.scene = scene; this.p = []; this.tr = [];
     const g = new T.PlaneGeometry(0.1, 0.3, 1, 3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * (1 - Math.abs(y) * 4.2)); p.setZ(i, y * y * 1.4); } g.computeVertexNormals();
-    this.fe = new T.InstancedMesh(g, new T.MeshLambertMaterial({ side: T.DoubleSide }), N);
-    this.sm = new T.InstancedMesh(new T.IcosahedronGeometry(0.2, 1), new T.MeshLambertMaterial({ transparent: true, opacity: 0.85 }), N);
+    this.fe = new T.InstancedMesh(g, new T.MeshStandardMaterial({ side: T.DoubleSide }), N);
+    this.sm = new T.InstancedMesh(new T.IcosahedronGeometry(0.2, 1), new T.MeshStandardMaterial({ transparent: true, opacity: 0.85 }), N);
     for (const m of [this.fe, this.sm]) { m.frustumCulled = false; m.count = 0; m.setColorAt(0, col.set('#fff')); scene.add(m); }
-    this.crumbs = new T.InstancedMesh(new T.IcosahedronGeometry(0.085, 0), new T.MeshLambertMaterial({ color: '#f0c884' }), 60); this.crumbs.count = 0; this.crumbs.frustumCulled = false; scene.add(this.crumbs);
+    this.crumbs = new T.InstancedMesh(new T.IcosahedronGeometry(0.085, 0), new T.MeshStandardMaterial({ color: '#f0c884' }), 60); this.crumbs.count = 0; this.crumbs.frustumCulled = false; scene.add(this.crumbs);
     const c = document.createElement('canvas'); c.width = 96; c.height = 128; const x = c.getContext('2d');
     x.fillStyle = '#f0343a'; x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineJoin = 'round'; x.beginPath(); x.moveTo(12, 12); x.lineTo(84, 12); x.lineTo(84, 82); x.lineTo(62, 82); x.lineTo(48, 114); x.lineTo(34, 82); x.lineTo(12, 82); x.closePath(); x.stroke(); x.fill(); x.fillStyle = '#fff'; x.fillRect(41, 22, 14, 32); x.fillRect(41, 60, 14, 13);
     this.mt = new T.CanvasTexture(c); this.mt.colorSpace = T.SRGBColorSpace; this.marks = [];
@@ -32,15 +32,15 @@ export class FX {
   addCrate(c) {
     const P = [], ad = (g, x, y, z, k) => { g.translate(x, y, z); P.push(paint(g, k)); };
     ad(new T.BoxGeometry(1, 0.66, 0.5), 0, 0.33, 0, '#b0683c'); ad(new T.BoxGeometry(0.1, 0.68, 0.52), 0.3, 0.33, 0, '#f1d9a4'); ad(new T.BoxGeometry(0.1, 0.68, 0.52), -0.3, 0.33, 0, '#f1d9a4'); ad(new T.BoxGeometry(0.34, 0.09, 0.1), 0, 0.72, 0, '#3a2a28');
-    c.mesh = new T.Mesh(merge(P), new T.MeshLambertMaterial({ vertexColors: true })); c.mesh.castShadow = true;
+    c.mesh = new T.Mesh(merge(P), new T.MeshStandardMaterial({ vertexColors: true })); c.mesh.castShadow = true;
     const Q = [], g = new T.SphereGeometry(1.5, 12, 6, 0, 6.3, 0, 1.25); g.translate(0, 2.1, 0); paint(g, (x, y, z) => col.set(((Math.atan2(x, z) + 3.15) / 0.785 | 0) & 1 ? '#ff5a4d' : '#fff6ea').clone()); Q.push(g);
     for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const r = new T.CylinderGeometry(0.012, 0.012, 2.2, 4); r.rotateZ(-a * 0.42); r.rotateX(b * 0.42); r.translate(a * 0.5, 1.6, b * 0.5); Q.push(paint(r, '#ffffff')); }
-    c.para = new T.Mesh(merge(Q), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); c.para.castShadow = true; c.mesh.add(c.para); this.scene.add(c.mesh); this.crates.push(c);
+    c.para = new T.Mesh(merge(Q), new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide })); c.para.castShadow = true; c.mesh.add(c.para); this.scene.add(c.mesh); this.crates.push(c);
   }
   dropCrate(c) { this.scene.remove(c.mesh); this.crates = this.crates.filter(o => o !== c); }
-  addBomb(b) { b.mesh = new T.Mesh(this.bg ||= merge([paint(new T.IcosahedronGeometry(0.17, 1), '#3e5a3a'), paint(new T.CylinderGeometry(0.05, 0.05, 0.14, 8).translate(0, 0.2, 0), '#d9c36a')]), new T.MeshLambertMaterial({ vertexColors: true })); b.mesh.castShadow = true; this.scene.add(b.mesh); this.bombs.push(b); }
+  addBomb(b) { b.mesh = new T.Mesh(this.bg ||= merge([paint(new T.IcosahedronGeometry(0.17, 1), '#3e5a3a'), paint(new T.CylinderGeometry(0.05, 0.05, 0.14, 8).translate(0, 0.2, 0), '#d9c36a')]), new T.MeshStandardMaterial({ vertexColors: true })); b.mesh.castShadow = true; this.scene.add(b.mesh); this.bombs.push(b); }
   dropBomb(b) { this.scene.remove(b.mesh); this.bombs = this.bombs.filter(o => o !== b); }
-  update(dt, birds, cam, time) {
+  update(dt, birds, cam, time, me) {
     let f = 0, s = 0;
     for (const p of this.p) {
       p.t += dt; const k = p.t / p.l;
@@ -52,7 +52,7 @@ export class FX {
     for (const t of this.tr) { t.t -= dt; t.m.material.opacity = Math.max(0, t.t * 6); if (t.t <= 0) { this.scene.remove(t.m); t.m.material.dispose(); } } this.tr = this.tr.filter(t => t.t > 0);
     if (this.flash.visible) { this.ft -= dt; this.flash.rotation.y += 1; if (this.ft <= 0) this.flash.visible = false; }
     let i = 0;
-    for (const b of birds) if (b.alive && b.exposed > 0 && b.kind !== 'player') {
+    for (const b of birds) if (b.alive && b.exposed > 0 && b !== me && !b.hidden) {
       const m = this.marks[i] ||= (() => { const o = new T.Sprite(new T.SpriteMaterial({ map: this.mt, depthTest: false, fog: false })); o.renderOrder = 9; this.scene.add(o); return o; })();
       const d = Math.hypot(b.x - cam.x, b.z - cam.z), k = 0.3 + d * 0.03; m.visible = true; m.position.set(b.x, b.y + 1.55 + k * 0.4 + Math.sin(time * 7) * 0.06, b.z); m.scale.set(k * 0.75, k, 1); i++;
     }
