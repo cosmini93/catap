@@ -162,6 +162,23 @@ export function birdMaterial(depth) {
   return m;
 }
 
+// Porumbelul de bronz de pe soclu: aceleași pene ca ale stolului, turnate în metal; verde = cât l-au înverzit ploile
+export function bronzeMaterial(verde = 0.5) {
+  const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.4, metalness: 1 }); m.customProgramCacheKey = () => 'bronz';
+  m.onBeforeCompile = s => {
+    use(s, 'uWet', 'uAV'); Object.assign(s.uniforms, { uF: { get value() { return pene.a; } }, uG: { get value() { return pene.b; } }, uV: { value: verde } });
+    s.vertexShader = patch(s.vertexShader, [['common', '@\nattribute vec4 aU;varying vec3 vO,vW,vU;flat varying int vT;'], ['begin_vertex', 'vec3 transformed=position;vO=position;vU=aU.xyw;vT=int(aU.z+.5);vW=(modelMatrix*vec4(position,1.)).xyz;']]);
+    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vO,vW,vU;flat varying int vT;uniform sampler2D uF,uG;uniform float uV,uWet;float gR,gM,gAO;vec2 gH;' + NOISE + SKYVIS],
+      ['color_fragment', `{vec4 X=texture2D(uF,vU.xy);float ao=texture2D(uG,vU.xy).b;bool pana=vT==0||vT==2||vT==3||vT==4;if(pana&&vT>0&&X.a<.45)discard;gH=pana?X.xy*2.-1.:vec2(0.);float l=pana?X.b*2.:1.,cav=pana?smoothstep(.72,1.12,l)*(vT==0?1.:mix(.25,1.,ao)):.8;
+        vec3 o=vO,n=normalize(cross(dFdx(vW),dFdy(vW)));float n1=vn(o.zy*7.)*.6+vn(o.xz*17.+o.y*5.)*.4,dr=vn(vec2(o.z*15.+o.x*9.,o.y*1.7)),v=smoothstep(.36,.78,n1*.55+dr*.5+(1.-cav)*.42+uV-.5)*min(1.,uV*1.9),b=smoothstep(.55,1.,cav)*(.6+.4*n1);
+        if(vT==7)v*=.4;vec3 c=mix(vec3(.105,.066,.036),vec3(.40,.255,.125),b*.72);c=mix(c,mix(vec3(.10,.19,.155),vec3(.25,.41,.345),n1*.6+dr*.4),v);gM=1.-v*.96;gR=mix(mix(.52,.3,b),.86,v);if(uWet>0.){c*=1.-.25*uWet;gR*=1.-.5*uWet;}
+        gAO=(pana&&vT>0?max(ao,.2):1.)*(.55+.45*smoothstep(.1,.42,o.y))*aoAt(vW+vec3(0.,.12,0.));diffuseColor.rgb=c;}`],
+      ['roughnessmap_fragment', 'float roughnessFactor=gR;'], ['metalnessmap_fragment', 'float metalnessFactor=gM;'],
+      ['normal_fragment_maps', '@\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);vec2 a=dFdx(vU.xy),b=dFdy(vU.xy);vec3 tt=r1*a.x+r2*b.x,bb=r1*a.y+r2*b.y;normal=normalize(normal-tt/max(length(tt),1e-9)*gH.x*1.25-bb/max(length(bb),1e-9)*gH.y*1.25);}'], ['aomap_fragment', OCC]]);
+  };
+  return m;
+}
+
 // ---- oameni ----
 const MAN_V = `attribute float aB;attribute vec2 aWt,aN,aM;uniform highp sampler2D uJ;uniform float uRow;uniform vec3 uLo,uSz;
 mat4 os(float b){int c=int(b+.5)*3,r=int(uRow+.5);vec4 x=texelFetch(uJ,ivec2(c,r),0),y=texelFetch(uJ,ivec2(c+1,r),0),z=texelFetch(uJ,ivec2(c+2,r),0);return mat4(x.x,y.x,z.x,0.,x.y,y.y,z.y,0.,x.z,y.z,z.z,0.,x.w,y.w,z.w,1.);}

@@ -34,10 +34,15 @@ Ecranul
 Grafica
 
 - `js/stage.js`: lumini, umbre, reflexii și cele patru trepte de calitate, alese automat după telefon
-- `js/look.js`, `js/textures.js`: materialele, cerul, frunzișul, apa, vremea și post-procesarea
-- `js/geo.js`, `js/pigeons.js`, `js/life.js`: modelarea, porumbeii, oamenii și animalele
-- `js/world.js`, `js/maps.js`, `js/maps2.js`: constructorul de hărți și cele șase hărți
-- `img/`: timbrele din campanie și pălăriile, fotografiate din joc
+- `js/foto.js`: cerul, lumina și împrejurimile, luate din câte o fotografie de 360° pentru fiecare hartă
+- `js/look.js`, `js/textures.js`, `js/assets.js`: materialele, apa, focul, vremea și post-procesarea; aducerea pozelor
+- `js/geo.js`, `js/world.js`, `js/maps.js`, `js/maps2.js`: modelarea, constructorul de hărți și cele șase hărți
+- `js/verde.js`: copacii, tufele, florile și iarba
+- `js/bird.js`, `js/pigeons.js`: porumbeii
+- `js/oameni.js`, `js/fiare.js`, `js/life.js`: oamenii; pisica și păsările; modelele lor stau în `js/om/`
+- `img/`: `pano/` și `tex/` sunt fotografii, `ao/` umbrele de contact calculate dinainte pentru fiecare hartă, iar timbrele din campanie și pălăriile sunt pozate din joc
+
+Umbrele din `img/ao/` se potrivesc doar cu harta pentru care au fost calculate: dacă muți ziduri sau obiecte mari, umbra lor veche rămâne pe loc.
 
 Cu prietenii
 
@@ -45,4 +50,4 @@ Cu prietenii
 - `js/net.js`: legătura; în pagina Claude prin `room`, pe un site obișnuit prin WebRTC (serverul public PeerJS face doar legătura)
 - `js/mirror.js`, `js/wire.js`: jocul văzut de invitați și formatul mesajelor
 
-`vendor/` conține three.js 0.180 (MIT), PeerJS 1.5.4 (MIT) și fonturile (OFL).
+`vendor/` conține three.js 0.180 (MIT), PeerJS 1.5.4 (MIT) și fonturile (OFL). De unde vin fotografiile și modelele scrie în [SURSE.md](SURSE.md).

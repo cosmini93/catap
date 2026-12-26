@@ -2,10 +2,9 @@
 import * as T from '../vendor/three.module.min.js';
 import { rnd, tex, soft, WOOD, BRICK, STONE, METAL, LEAF, LIGHT, CLOTH, TILE, IRON, PLANK, WALL, GLASS, BRASS, V } from './world.js';
 import { paint, hex, mix, corrug } from './geo.js';
-import { water, clock, smoke, fire } from './look.js';
+import { water, smoke, fire } from './look.js';
 
 const FAR = { far: 1 }, SH = { sharp: 1 }, PI = Math.PI;
-const PORUMB = [{ p: [0, 0.62, 0], r: [0.42, 0.42, 0.62], k: 0.12 }, { p: [0, 0.88, 0.34], r: [0.32, 0.38, 0.3], k: 0.2 }, { p: [0, 1.34, 0.44], r: [0.2, 0.22, 0.24], k: 0.14 }, { a: [0, 1.32, 0.62], b: [0, 1.3, 0.86], r: 0.06, q: 0.02, k: 0.04 }, { a: [0, 0.6, -0.45], b: [0, 0.42, -1.15], r: 0.2, q: 0.1, k: 0.12 }, { a: [0.3, 0.9, 0.05], b: [1.15, 1.75, -0.35], r: 0.17, q: 0.06, m: 1, k: 0.12 }, { a: [0.5, 1.05, -0.05], b: [1.0, 1.25, -0.75], r: 0.14, q: 0.05, m: 1, k: 0.12 }, { a: [0.14, 0.3, 0.05], b: [0.15, 0, 0.1], r: 0.055, m: 1, k: 0.03 }, { p: [0.26, 0.42, 0.28], r: [0.07, 0.07, 0.16], k: 0.02 }];
 
 export const MORE = {
   // ================= PIAȚA VECHE =================
@@ -16,7 +15,7 @@ export const MORE = {
       for (let i = 0; i < 200; i++) { g.fillStyle = ['#8c8884', '#6e6c6c', '#7a7674', '#94908a'][i & 3]; g.globalAlpha = 0.17; g.beginPath(); g.ellipse(rnd(-H, H), rnd(-H, H), rnd(0.5, 3), rnd(0.4, 1.8), rnd(0, 3), 0, 7); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#5c5a58'; g.lineWidth = 0.09; g.beginPath(); benzi(g); g.stroke(); this.mask(g, benzi);
     }, 'dale', 'istria');
     // monumentul porumbelului călător
-    this.box(0, 0, 5.4, 5.4, 0, 0.32, '#cfc4b0', STONE); this.box(0, 0, 4.3, 4.3, 0.32, 0.34, '#cfc4b0', STONE, { perch: true }); this.box(0, 0, 2.6, 2.6, 0.66, 0.5, '#bfb29c', STONE); this.box(0, 0, 2.1, 2.1, 1.16, 2.7, '#d8cdb9', STONE); this.box(0, 0, 2.7, 2.7, 3.86, 0.34, '#bfb29c', STONE, { perch: true }); this.blobby(PORUMB.map(o => ({ ...o, c: '#7d6a3f', p: o.p?.map(v => v * 1.75), a: o.a?.map(v => v * 1.75), b: o.b?.map(v => v * 1.75), r: Array.isArray(o.r) ? o.r.map(v => v * 1.75) : o.r * 1.75, q: o.q && o.q * 1.75, k: o.k * 1.6 })), 0.12, 0, 4.18, 0, BRASS);
+    this.box(0, 0, 5.4, 5.4, 0, 0.32, '#cfc4b0', STONE); this.box(0, 0, 4.3, 4.3, 0.32, 0.34, '#cfc4b0', STONE, { perch: true }); this.box(0, 0, 2.6, 2.6, 0.66, 0.5, '#bfb29c', STONE); this.box(0, 0, 2.1, 2.1, 1.16, 2.7, '#d8cdb9', STONE); this.box(0, 0, 2.7, 2.7, 3.86, 0.34, '#bfb29c', STONE, { perch: true }); this.bx(0, 0, 1.7, 2.3, 4.2, 0.16, '#6b5230', BRASS); this.statue(0, 4.35, 0.3, 2.7, 0, 0.42);
     this.text('PORUMBELULUI|CĂLĂTOR', 1.8, 0.9, 0, 2.6, 1.07, 0, { bg: '#6d5a34', c: '#f1dca2' }); this.text('1896', 1.4, 0.6, 0, 2.6, -1.07, PI, { bg: '#6d5a34', c: '#f1dca2' }); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) this.pot(a * 2.15, b * 2.15, 0.5, 0.7, 'muscata', '#b8623d', { n: 9, k: 0.8, cs: ['#c8142c', '#d8486a'] });
     // terasa cafenelei
     const TB = [[10.2, 9.6, '#d8473d'], [16.2, 9.4, '#2f8f84'], [9.8, 16.4, '#2f8f84'], [16.4, 16.2, '#d8473d']]; for (const [x, z, c] of TB) { this.table(x, z); this.umbrella(x, z, 7, 2.9, c); for (const q of [0, 1, 2, 3]) if ((q + x | 0) % 4) { const a = q * PI / 2; this.chair(x - Math.sin(a) * 2.05, z - Math.cos(a) * 2.05, q, '#a9672f'); } }

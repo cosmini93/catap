@@ -12,7 +12,8 @@ svg{display:block;flex:none}
 
 /* ---- ecrane ---- */
 .screen{position:fixed;inset:0;display:flex;flex-direction:column}
-#load{background:var(--teal);color:#fff;align-items:center;justify-content:center;font:400 28px "Paytone One",Impact,sans-serif}
+#load{background:var(--teal);color:#fff;align-items:center;justify-content:center;gap:18px;font:400 28px "Paytone One",Impact,sans-serif}
+#load i{width:min(60vw,240px);height:8px;border-radius:4px;background:var(--deep);overflow:hidden}#load i::before{content:"";display:block;height:100%;width:calc(var(--got,0)*100%);border-radius:4px;background:var(--gold);transition:width .25s}
 .sheet{pointer-events:auto;background:var(--teal);color:#fff;padding:16px max(16px,var(--sr)) calc(var(--sb) + 14px) max(16px,var(--sl));display:flex;flex-direction:column;gap:12px}.sheet>*,.body>*{flex:none}
 .modal{background:#20242fa8;overflow-y:auto;touch-action:pan-y}
 .modal .sheet{margin-top:auto;padding-top:20px;overflow:clip}
@@ -97,7 +98,7 @@ svg{display:block;flex:none}
 /* ---- final ---- */
 #e-d{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#e-d div{background:var(--deep);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;justify-content:space-between}#e-d dt{font-size:15px}#e-d dd{font:400 clamp(21px,6.600vw,30px)/1 "Paytone One",Impact,sans-serif}
 #e-u{display:grid;gap:7px}#e-u p{display:grid;grid-template-columns:28px minmax(0,1fr);gap:9px;align-items:center;font-weight:700;line-height:1.2}#e-u p.plain{display:block;font-weight:500}#e-u svg,#e-u img{width:28px;height:28px;color:var(--r,#fff)}#e-u img{object-fit:contain}
-#help .sheet>ul{display:grid;gap:11px}#help li{--b:var(--teal)!important;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;line-height:1.32}#help li svg{width:36px;height:36px}.keys{font-size:15px;color:var(--soft);line-height:1.35}
+#help .sheet>ul{display:grid;gap:11px}#help li{--b:var(--teal)!important;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;line-height:1.32}#help li svg{width:36px;height:36px}.keys{font-size:15px;color:var(--soft);line-height:1.35}.keys a{color:#fff}#help summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;font-weight:700;list-style:none}#help summary::-webkit-details-marker{display:none}#help summary::before{content:"";width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}#help details[open] summary::before{transform:rotate(45deg)}#help summary:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:6px}
 
 /* ---- camera cu prieteni ---- */
 .field{display:grid;gap:5px;font-weight:700}.field input{width:100%;min-height:52px;border:0;border-radius:12px;background:#fff;color:var(--ink);padding:0 14px;font:700 21px/1 "Barlow Semi Condensed",sans-serif;-webkit-user-select:text;user-select:text}

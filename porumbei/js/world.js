@@ -1,12 +1,13 @@
 // Constructorul de hărți: piese care se lipesc într-o singură plasă, plus coliziuni simple (cutii și cilindri) și drumuri.
 import * as T from '../vendor/three.module.min.js';
 import { merge, paint, box, sculpt, hex, mix, warp, prism, corrug } from './geo.js';
-import { worldMaterial, floorMaterial, signMaterial, weather, bind, U, BLACK, WHITE } from './look.js';
+import { worldMaterial, floorMaterial, signMaterial, bronzeMaterial, weather, bind, U, BLACK, WHITE } from './look.js';
 import { Frunzis, tree, fir, bush, flower, clump, fallen, lawn, drift } from './verde.js';
 import { floorOf } from './assets.js';
 import { GREY, scenery, sunDir } from './foto.js';
 import { lamps } from './textures.js';
 import { Life } from './life.js';
+import { statue } from './pigeons.js';
 
 export const HALF = 22;
 let dice = Math.random; const seed = n => () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -62,6 +63,7 @@ export class WorldBase {
   tube(pts, r, color, m = 0, o = {}) { const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), !!o.closed); return this.geo(new T.TubeGeometry(c, o.seg || pts.length * 5, r, o.n || 6, !!o.closed), 0, 0, 0, color, m, o); }
   ball(x, y, z, r, color, m = 0, o = {}) { const g = new T.SphereGeometry(r, o.n || 14, (o.n || 14) * 0.7 | 0); g.scale(o.sx || 1, o.sy || 1, o.sz || 1); return this.geo(g, x, y, z, color, m, o); }
   blobby(list, cell, x, y, z, m = 0, o = {}) { return this.geo(sculpt(list, cell), x, y, z, null, m, o); }
+  statue(x, y, z, k, ry, verde) { const m = new T.Mesh(statue(), bronzeMaterial(verde)), [X, Z] = this.xz(x, z); m.position.set(X, y, Z); m.rotation.y = ry + this.q * Math.PI / 2; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; } // porumbelul de bronz
   sign(t, w, h, x, y, z, ry, o = {}) { const m = new T.Mesh(new T.PlaneGeometry(w, h), o.glow ? new T.MeshBasicMaterial({ map: t, color: new T.Color(o.glow, o.glow, o.glow), transparent: !!o.cut }) : signMaterial({ map: t, roughness: 0.6, transparent: !!o.cut, alphaTest: o.cut ? 0.5 : 0 })); const [X, Z] = this.xz(x, z); m.position.set(X, y, Z); m.rotation.y = ry + this.q * Math.PI / 2; m.receiveShadow = true; this.group.add(m); return m; }
   text(s, w, h, x, y, z, ry, o = {}) { // firmă cu text
     const k = 512 / w, H = Math.round(h * k); return this.sign(tex(512, H, (g, a, b) => { g.fillStyle = o.bg || '#fff6ea'; g.fillRect(0, 0, a, b); if (o.edge) { g.strokeStyle = o.edge; g.lineWidth = 12; g.strokeRect(10, 10, a - 20, b - 20); } g.fillStyle = o.c || '#20242f'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = s.split('|'), f = o.font || '"Paytone One",Impact,sans-serif'; let z0 = b / L.length * 0.72; g.font = `400 ${z0}px ${f}`; const mw = Math.max(...L.map(l => g.measureText(l).width)); if (mw > a - 50) z0 *= (a - 50) / mw; g.font = `400 ${z0}px ${f}`; L.forEach((l, i) => g.fillText(l, a / 2, b * (i + 0.5) / L.length + z0 * 0.06)); }), w, h, x, y, z, ry, o);

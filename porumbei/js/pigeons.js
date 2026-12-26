@@ -47,6 +47,9 @@ function skin(near) {
   for (const g of parts) if (g.index && !g.attributes.normal) g.computeVertexNormals(); const g = merge(parts, { aO: [3, 0], aU: [4, 0] }); g.deleteAttribute('mat'); return g;
 }
 
+// porumbelul în picioare, fără aripile deschise și fără inel: din el se toarnă statuile
+export function statue() { const g = skin(true), t = g.attributes.aU, I = g.index.array, o = []; for (let i = 0; i < I.length; i += 3) { const p = t.getZ(I[i]); if (p < 8 || p > 11) o.push(I[i], I[i + 1], I[i + 2]); } g.setIndex(o); return g; }
+
 // ---- arme ----
 const cylZ = (a, b, l, n = 12) => new T.CylinderGeometry(a, b, l, n).rotateX(Math.PI / 2);
 const M = (g, m) => { g.userData.mat = m; return g; };
