@@ -5,7 +5,7 @@ import { LEVELS } from './game.js';
 import { GADGETS } from './gadgets.js';
 
 const KEY = 'operatiunea-gugu', DEF = () => ({
-  map: 'parc', level: 0, n: 7, hat: 'fedora', gear: ['radar', 'paine'], total: 0, wins: 0, st: {}, nick: '', fill: true, coop: false,
+  map: 'parc', level: 0, n: 7, hat: 'fedora', gear: ['radar', 'paine'], total: 0, wins: 0, st: {}, nick: '', fill: true, coop: false, help: true,
   sens: 1, sound: true, music: true, gfx: 'auto', q: 3, seen: false, day: { last: '', run: 0 }, s: { rounds: 0, found: 0, wrong: 0, files: 0, heads: 0 }, used: {}, rings: {}, pt: 0,
 });
 export const save = DEF();

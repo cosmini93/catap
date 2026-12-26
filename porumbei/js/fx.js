@@ -33,7 +33,7 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-g));}`;
 
 export class FX {
   constructor(scene) {
-    this.scene = scene; this.p = []; this.tr = []; this.rings = []; this.hats = []; this.crates = []; this.bombs = []; this.files = []; this.off = 0;
+    this.scene = scene; this.p = []; this.tr = []; this.rings = []; this.hats = []; this.crates = []; this.bombs = []; this.files = []; this.took = []; this.off = 0;
     const g = new T.PlaneGeometry(0.13, 0.4, 2, 7), a = g.attributes.position, c = new Float32Array(a.count * 3);
     for (let i = 0; i < a.count; i++) { const y = a.getY(i) / 0.2, w = Math.max(0.06, Math.min(1, (1 - y) * 1.6) * Math.min(1, (y + 1.35) * 1.25)), x = a.getX(i) * w; a.setXYZ(i, x + y * y * 0.03, a.getY(i), y * y * 0.07 - Math.abs(x) * 0.45); col.setScalar(Math.abs(x) < 0.004 ? 1.15 : y < -0.6 ? 1.1 : 0.88 + 0.12 * Math.sin(y * 24)).toArray(c, i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals();
     const I = (geo, mat, n) => { const m = new T.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, col.set('#fff')); scene.add(m); return m; };
@@ -81,7 +81,8 @@ export class FX {
   addBomb(b) { b.mesh = this.thing(b.k ? cracker() : grenade()); this.bombs.push(b); }
   dropBomb(b) { this.scene.remove(b.mesh); this.bombs = this.bombs.filter(o => o !== b); }
   addFile(f) { f.mesh = this.thing(folder()); this.files.push(f); }
-  dropFile(f) { this.scene.remove(f.mesh); this.files = this.files.filter(o => o !== f); for (let i = 0; i < 10; i++) { const a = R() * 6.28; this.p.push({ k: 0, x: f.x, y: 0.6, z: f.z, vx: Math.cos(a) * 1.6, vy: 2 + R() * 2, vz: Math.sin(a) * 1.6, l: 1.4, t: 0, rx: a, rz: a, c: '#fffaf0', s: 0.7 }); } this.sparks(f.x, 0.5, f.z, 10, '#ffe08a', 3); }
+  dropFile(f, to) { // dosarul luat zboară spre tine, urmat de câteva foi
+    this.files = this.files.filter(o => o !== f); if (to) this.took.push({ m: f.mesh, to, t: 0, y: f.mesh.position.y }); else this.scene.remove(f.mesh); for (let i = 0; i < 10; i++) { const a = R() * 6.28; this.p.push({ k: 0, x: f.x, y: 0.6, z: f.z, vx: Math.cos(a) * 1.6, vy: 2 + R() * 2, vz: Math.sin(a) * 1.6, l: 1.4, t: 0, rx: a, rz: a, c: '#fffaf0', s: 0.7 }); } this.sparks(f.x, 0.5, f.z, 10, '#ffe08a', 3); }
   dropHat(id, x, y, z) { const a = R() * 6.28, m = this.thing(once('h_' + id, () => hatGeo(id)), { mat: this.hm }); this.hats.push({ m, x, y, z, vx: Math.cos(a) * 1.4, vy: 4.4, vz: Math.sin(a) * 1.4, rx: 0, rs: 5 + R() * 5, ry: a, n: 0 }); while (this.hats.length > 12) this.scene.remove(this.hats.shift().m); }
 
   update(dt, g, cam, time) { // g = jocul
@@ -101,10 +102,11 @@ export class FX {
     for (const h of this.hats) { if (h.n < 3) { h.vy -= 12 * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.z += h.vz * dt; h.rx += h.rs * dt; const fl = g.w.floor(h.x, h.z, Math.max(h.y, 0.1)) + 0.02; if (h.y < fl) { h.y = fl; h.n++; h.vy *= -0.35; h.vx *= 0.4; h.vz *= 0.4; h.rs *= 0.3; if (h.n >= 3 || h.vy < 0.6) { h.n = 3; h.rx = 0; } } } h.m.position.set(h.x, h.y, h.z); h.m.rotation.set(h.rx, h.ry, h.n < 3 ? h.rx * 0.4 : 0); h.m.scale.setScalar(0.78); }
     for (const c of this.crates) { const up = c.y > 0.02, sw = up ? Math.sin(time * 1.7 + c.id) * 0.14 : 0; c.mesh.position.set(c.x, c.y, c.z); c.para.visible = up; c.mesh.rotation.set(0, up ? Math.sin(time * 0.6 + c.id) * 0.7 : (c.id * 1.7) % 6.28, sw); if (up) c.was = 1; else if (c.was) { c.was = 0; this.smoke(c.x, 0.15, c.z, 7, '#e6dccd', 1); } }
     for (const b of this.bombs) { b.mesh.position.set(b.x, b.y, b.z); b.mesh.rotation.x += dt * 9; b.mesh.rotation.z += dt * 4; const z = b.k ? 1.1 : 1 + Math.max(0, Math.sin(b.t * 18)) * 0.25; b.mesh.scale.setScalar(z); if (b.k && R() < dt * 40) this.puff(b.x, b.y + 0.2, b.z, 0.22, '#ffd27a', 0.18, { g: 1, vy: 1 }); }
+    for (const o of this.took) { o.t += dt * 2.6; const k = Math.min(1, o.t), p = o.m.position, a = 1 - (1 - k) ** 2; p.x += (o.to.x - p.x) * a; p.z += (o.to.z - p.z) * a; p.y = o.y + Math.sin(k * 3.1416) * 0.9 + (o.to.y + 0.7 - o.y) * k; o.m.rotation.y += dt * 14; o.m.scale.setScalar(Math.max(0.02, 1 - k * k)); if (k >= 1) this.scene.remove(o.m); } this.took = this.took.filter(o => o.t < 1);
     for (const o of this.files) { o.mesh.position.set(o.x, 0.62 + Math.sin(time * 2 + o.id * 2) * 0.07 + (o.p || 0) * 0.35, o.z); o.mesh.rotation.set(-0.12, time * (1.1 + (o.p || 0) * 9) + o.id, 0.08); }
   }
   clear() {
-    for (const c of [...this.crates]) this.dropCrate(c); for (const b of [...this.bombs]) this.dropBomb(b); for (const o of this.files) this.scene.remove(o.mesh); for (const h of this.hats) this.scene.remove(h.m); for (const t of this.tr) { this.scene.remove(t.m); t.m.material.dispose(); } for (const r of this.rings) if (r.m) { this.scene.remove(r.m); r.m.material.dispose(); }
+    for (const c of [...this.crates]) this.dropCrate(c); for (const b of [...this.bombs]) this.dropBomb(b); for (const o of this.files) this.scene.remove(o.mesh); for (const o of this.took) this.scene.remove(o.m); this.took = []; for (const h of this.hats) this.scene.remove(h.m); for (const t of this.tr) { this.scene.remove(t.m); t.m.material.dispose(); } for (const r of this.rings) if (r.m) { this.scene.remove(r.m); r.m.material.dispose(); }
     this.tr = []; this.p = []; this.rings = []; this.hats = []; this.files = []; this.setCrumbs(null);
   }
 }

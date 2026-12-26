@@ -1,5 +1,5 @@
 // Jocul văzut de un invitat: stolul vine de la gazdă, propriul porumbel se mișcă local, fără întârziere.
-import { Game, EVENTS, NEED, dist2 as dist, turnTo as turn } from './game.js';
+import { Game, SUDDEN, EVENTS, NEED, dist2 as dist, turnTo as turn } from './game.js';
 import { GADGETS } from './gadgets.js';
 import { HATS } from './pigeons.js';
 import { unpackBirds } from './wire.js';
@@ -50,7 +50,7 @@ export class Mirror extends Game {
     else if (k === 'a' && a[0] === m.id) this.on.result(...a.slice(1)); else if (k === 't' && B(a[0])) { const b = B(a[0]); this.fx.tin(b.x, b.y + 0.5, b.z); sfx.tin(clamp(0.5 - dist(b, this.ear) * 0.015, 0.1, 0.5)); }
   }
   die(by) { const m = this.me; if (!m.alive) return; m.alive = false; m.dead = true; m.hidden = true; if (by) this.killer = by; this.on.dead(this.nAlive + 1, by); }
-  fin() { this.on.toast('Stolul a plecat. Toți agenții sunt la vedere!', 'bad'); sfx.alert(); }
+  fin() { this.on.toast(`Stolul a plecat. Se termină în ${SUDDEN} de secunde!`, 'bad'); sfx.alert(); }
   act(...a) { this.acts.push([++this.an, ...a.map(v => typeof v === 'number' ? r2(v) : v)]); while (this.acts.length > 8) this.acts.shift(); }
   resolve(m, hit, a, e, sn) { this.act('s', hit ? hit.b.id : -1, hit?.head ? 1 : 0, sn ? 1 : 0, a.x, a.y, a.z, e.x, e.y, e.z); m.susp = clamp(Math.max(80, m.susp + (hit ? 0 : 45)), 0, 100); }
   launch(b) { this.act('n', b.x, b.y, b.z, b.vx, b.vy, b.vz); sfx.click(); }

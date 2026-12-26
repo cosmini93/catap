@@ -46,20 +46,22 @@
   <div id="hurt"></div>
   <div id="threat"><i></i></div>
   <div id="cross"><i></i></div>
-  <button id="card" hidden aria-label="Însemnează porumbelul"><b></b><span></span><em></em></button>
-  <p id="ghost"></p>
-  <div id="top">
+  <div id="side">
     <div id="info"></div>
+    <div id="sus"><svg><use href="#i-eye"/></svg><div id="sus-t"><b id="sus-l">Ascuns</b><span id="sus-w"></span></div><div id="sus-b"><i></i></div></div>
+    <div id="msgs">
+      <div id="cue" hidden><b></b><i></i></div>
+      <div id="tip" hidden><p></p><i></i></div>
+      <p id="ghost"></p>
+      <div id="toast" role="status" hidden></div>
+      <div id="feed"></div>
+    </div>
+  </div>
+  <div id="top">
     <div id="clock">2:50</div>
     <button id="pause" aria-label="Pauză"><i></i><i></i></button>
   </div>
-  <div id="sus"><svg><use href="#i-eye"/></svg><div><div id="sus-t"><b id="sus-l">Ascuns</b><span id="sus-w"></span></div><div id="sus-b"><i></i></div></div></div>
-  <div id="stack">
-    <div id="tip" hidden><p></p><i></i></div>
-    <div id="cue" hidden><b></b><i></i></div>
-    <div id="toast" role="status" hidden></div>
-  </div>
-  <div id="feed"></div>
+  <button id="card" hidden aria-label="Însemnează porumbelul"><b></b><span></span><em></em></button>
   <div id="hp"></div>
   <div id="stick"><i></i></div>
   <div id="gear"><button id="g-0" hidden><svg><use/></svg><span></span></button><button id="g-1" hidden><svg><use/></svg><span></span></button></div>
@@ -139,7 +141,7 @@
   <div class="code"><div><span>Codul camerei</span><b id="l-code"></b></div><button id="l-copy" class="alt">Copiază</button></div>
   <ul id="l-list"></ul>
   <claude-share hidden><button type="button" class="link">Invită prieteni la pagina jocului</button></claude-share>
-  <div id="l-host"><div class="row" role="radiogroup" aria-label="Felul rundei" id="l-mode"></div><div class="row wrap3" role="radiogroup" aria-label="Harta" id="l-maps"></div><div class="row" role="radiogroup" aria-label="Dificultatea" id="l-levels"></div>
+  <div id="l-host"><div class="row" role="radiogroup" aria-label="Felul rundei" id="l-mode"></div><div class="row" role="radiogroup" aria-label="Ajutoare" id="l-help"></div><div class="row wrap3" role="radiogroup" aria-label="Harta" id="l-maps"></div><div class="row" role="radiogroup" aria-label="Dificultatea" id="l-levels"></div>
   <label class="set" id="l-fl">Completează până la 8 agenți<input type="checkbox" id="l-fill" checked></label></div>
   <div id="l-g" class="pick"></div>
   <p id="l-msg" role="status"></p>
@@ -150,12 +152,12 @@
 <div id="help" class="screen modal" hidden><section class="sheet">
   <h2>Cum se joacă</h2>
   <ul>
-    <li style="--b:#0b6d65"><svg><use href="#i-peck"/></svg><p><b>Poartă-te ca un porumbel.</b> Mergi încet, oprește-te, ciugulește și guguie. Bara de sus arată cât de dubios pari.</p></li>
+    <li style="--b:#0b6d65"><svg><use href="#i-peck"/></svg><p><b>Poartă-te ca un porumbel.</b> Mergi încet, oprește-te, ciugulește și guguie. Bara cu ochi arată cât de dubios pari.</p></li>
     <li style="--b:#0b6d65"><svg><use href="#i-coo"/></svg><p><b>Urmează stolul.</b> Când toți guguie sau zboară, apasă butonul care pulsează. Când trece uliul, stai pe loc. De pisică se fuge.</p></li>
     <li style="--b:#0b6d65"><svg><use href="#i-eye"/></svg><p><b>Privește-i pe ceilalți.</b> Pune ținta pe un porumbel și vezi ce ai observat despre el. Agenții reacționează târziu, se holbează, aleargă din senin și nu-și curăță niciodată penele.</p></li>
     <li style="--b:#0b6d65"><svg><use href="#i-pin"/></svg><p><b>Însemnează-i.</b> Atinge un porumbel: o dată pentru suspect, de două ori pentru nevinovat. Semnul se vede și prin ziduri.</p></li>
     <li style="--b:#0b6d65"><svg><use href="#i-radar"/></svg><p><b>Ia două gadgeturi.</b> Radarul numără agenții din jur, pâinea și petarda îi pun la încercare. Primești altele pe măsură ce strângi pene.</p></li>
-    <li style="--b:#0b6d65"><svg><use href="#i-gun"/></svg><p><b>Trage doar când ești sigur.</b> Un porumbel nevinovat împușcat te demască 8 secunde.</p></li>
+    <li style="--b:#0b6d65"><svg><use href="#i-gun"/></svg><p><b>Trage doar când ești sigur.</b> Dacă lovești un porumbel nevinovat, toți agenții te văd câteva secunde.</p></li>
   </ul>
   <p class="keys">Pe telefon: degetul stâng te mișcă (împinge până la margine ca să alergi), cel drept rotește camera. Pe calculator: W A S D, Shift aleargă, mouse, click sau F trage, E ciugulește, Q guguie, Space zboară, Z binoclu, T însemnează, 1 și 2 gadgeturi, R reîncarcă, G grenadă.</p>
   <p class="keys">Cu prietenii: unul deschide o cameră, ceilalți intră cu codul. Gazda trebuie să țină jocul deschis pe ecran.</p>

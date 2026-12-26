@@ -43,16 +43,16 @@ function demo() {
 function begin(map, make, then) { // încărcarea unei hărți ține o clipă: întâi apare ecranul de așteptare
   initAudio(); app.pending = {}; const me = app.pending, go = () => {
     if (app.pending !== me) return; app.pending = null; const o = app.mission?.o || {}; load(map, o); clean(); const g = app.game = make(); app.make = make; app.map = map; app.mode = 'play'; app.yaw = g.me.yaw; app.pitch = 0.12; g.on.spawn = () => { app.yaw = g.me.yaw; }; g.on = hooks; hooks.spawn = () => { app.yaw = g.me.yaw; };
-    app.dosar = new Dosar(g, (b, k, c) => { if ((g.o.level || 0) < 2 || g.o.coach) marks.pop(b, c.sure ? c.sure > 0 ? ICON.alarm : ICON.good : c.w > 0 ? ICON.bad : ICON.good); if (app.aim?.b === b) sfx.note(0.05, c.w < 0 || c.sure < 0); });
+    app.dosar = new Dosar(g, (b, k, c) => { if ((g.o.level || 0) < 2 || g.o.coach) marks.pop(b, c.sure ? c.sure > 0 ? ICON.alarm : ICON.good : c.w > 0 ? ICON.bad : ICON.good); if (app.aim?.b === b) sfx.note(0.05, c.w < 0 || c.sure < 0); }); app.dosar.off = !g.help; // „fără ajutoare”: niciun dosar, nicio însemnare
     save.seen = true; store(); clear(); reset(g, o.coach && !(save.st[app.mission.id] & 1) ? {} : null); show(null); $('hud').hidden = false; ambience(map); setMood(0); then?.();
   }; if (stage.world?.id === map) return go(); show('load'); setTimeout(() => requestAnimationFrame(go), 30);
 }
 const world = () => stage.world;
 party.setup({ begin, demo, world, fx, hooks });
 function play(m) { app.mission = m; const o = m.o; begin(m.map, () => new Game(world(), fx, { hat: save.hat, ...o, gear: o.gear === false ? [] : save.gear }, hooks)); }
-function free() { app.mission = null; save.n = +save.n || 7; begin(save.map, () => new Game(world(), fx, { level: save.level, hat: save.hat, n: save.n, gear: save.gear }, hooks)); }
+function free() { app.mission = null; save.n = +save.n || 7; begin(save.map, () => new Game(world(), fx, { level: save.level, hat: save.hat, n: save.n, gear: save.gear, free: true }, hooks)); }
 app.on = {
-  home: () => { if (app.mode === 'menu') { app.game.me.hat = save.hat; show('menu'); drawMenu(); } else demo(); }, mission: play, pause, mark(b) { if (!b || !app.dosar || app.mode !== 'play' || !app.game.me.alive) return; const k = app.dosar.toggle(b); app.dosar.touched = true; if (app.game.coop) app.game.mk = app.dosar.code(); sfx.mark(1, k); buzz(12); },
+  home: () => { if (app.mode === 'menu') { app.game.me.hat = save.hat; show('menu'); drawMenu(); } else demo(); }, mission: play, pause, mark(b) { if (!b || !app.dosar || app.dosar.off || app.mode !== 'play' || !app.game.me.alive) return; const k = app.dosar.toggle(b); app.dosar.touched = true; if (app.game.coop) app.game.mk = app.dosar.code(); sfx.mark(1, k); buzz(12); },
   tap(x, y) { V.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(cam).sub(cam.position).normalize(); const h = pickAt(V, 0.42, 34); if (h) app.on.mark(h.b); },
 };
 on('go-camp', () => openCamp()); on('go-day', () => openBrief(M.daily())); on('go-free', openFree); on('go-meet', () => party.meet()); on('go-hats', openHats); on('go-mine', openMine); on('m-rank', openMine); on('go-help', () => show('help')); on('help-ok', () => show('menu')); on('f-go', free);
@@ -90,11 +90,11 @@ function camera(dt) {
   }
   if (cam.view) cam.clearViewOffset(); const { yaw, pitch } = app;
   if (app.cine) { const c = app.cine, k = Math.min(1, (c.t += dt) * 0.5), a = c.a + k * 0.5, y = c.y + 0.75, d = Math.max(0.9, Math.min(3.4, W.ray(c.x, y, c.z, Math.sin(a), 0.12, Math.cos(a), 3.8) - 0.3)); cam.fov = tall ? 58 : 44; cam.position.set(c.x + Math.sin(a) * d, y + 0.25 + d * 0.1, c.z + Math.cos(a) * d); cam.lookAt(c.x, c.y + 0.7, c.z); app.aim = null; return; }
-  if (app.ghost) { const G = app.ghost, i = keyboard(), v = dt * (i.run ? 14 : 8), s = Math.sin(yaw), c = Math.cos(yaw); if (!app.paused && app.mode === 'play') { G.x = clamp(G.x + (s * i.my - c * i.mx) * v, -21, 21); G.z = clamp(G.z + (c * i.my + s * i.mx) * v, -21, 21); } G.y += (6.5 - G.y) * Math.min(1, dt * 2); cam.fov = tall ? 70 : 56; const p = Math.cos(pitch); cam.position.set(G.x, G.y, G.z); cam.lookAt(G.x + s * p, G.y - Math.sin(pitch), G.z + c * p); app.slow = 1; app.aim = null; return; }
-  const m = g.me, D0 = app.deadAt, K = app.killer, sn = app.zoom && m.sniper > 0, base = tall ? 70 : 56, want = app.zoom ? (sn ? base * 0.24 : base * 0.42) : base; app.fov += (want - app.fov) * Math.min(1, dt * 12); cam.fov = app.fov; cam.updateProjectionMatrix();
+  if (app.ghost) { const G = app.ghost, i = keyboard(), v = dt * (i.run ? 14 : 8), s = Math.sin(yaw), c = Math.cos(yaw); if (!app.paused && app.mode === 'play') { G.x = clamp(G.x + (s * i.my - c * i.mx) * v, -21, 21); G.z = clamp(G.z + (c * i.my + s * i.mx) * v, -21, 21); } G.y += (6.5 - G.y) * Math.min(1, dt * 2); cam.fov = tall ? 73 : 58.6; const p = Math.cos(pitch); cam.position.set(G.x, G.y, G.z); cam.lookAt(G.x + s * p, G.y - Math.sin(pitch), G.z + c * p); app.slow = 1; app.aim = null; return; }
+  const m = g.me, D0 = app.deadAt, K = app.killer, sn = app.zoom && m.sniper > 0, base = tall ? 73 : 58.6, want = app.zoom ? (sn ? base * 0.24 : base * 0.42) : base; app.fov += (want - app.fov) * Math.min(1, dt * 12); cam.fov = app.fov; cam.updateProjectionMatrix();
   const cp = Math.cos(pitch); f.set(Math.sin(yaw) * cp, -Math.sin(pitch), Math.cos(yaw) * cp); const rx = -Math.cos(yaw), rz = Math.sin(yaw), px = D0 ? D0.x : m.x, py = (D0 ? D0.y : m.y) + 1.28, pz = D0 ? D0.z : m.z;
   if (D0 && K && K !== m) { const a = Math.atan2(K.x - px, K.z - pz); let d = (a - yaw) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; app.yaw += d * Math.min(1, dt * 5); }
-  const side = app.zoom ? 0.5 : tall ? 0.36 : 0.62, sr = W.ray(px, py, pz, rx, 0, rz, 1), ox = px + rx * side * sr, oz = pz + rz * side * sr, D = app.zoom ? 1.1 : 3.5, l = Math.hypot(f.x, f.y - 0.1, f.z), bx = -f.x / l, by = (-f.y + 0.1) / l, bz = -f.z / l, d = Math.max(0.25, Math.min(D, W.ray(ox, py, oz, bx, by, bz, D + 0.3) - 0.3));
+  const side = app.zoom ? 0.5 : tall ? 0.36 : 0.62, sr = W.ray(px, py, pz, rx, 0, rz, 1), ox = px + rx * side * sr, oz = pz + rz * side * sr, D = app.zoom ? 1.1 : 3.64, l = Math.hypot(f.x, f.y - 0.1, f.z), bx = -f.x / l, by = (-f.y + 0.1) / l, bz = -f.z / l, d = Math.max(0.25, Math.min(D, W.ray(ox, py, oz, bx, by, bz, D + 0.3) - 0.3));
   app.shake = Math.max(0, app.shake - dt * 2.4); const s = calm ? 0 : app.shake * 0.09, j = () => (Math.random() - 0.5) * s; cam.position.set(ox + bx * d + j(), Math.max(0.16, py + by * d + j()), oz + bz * d + j()); cam.lookAt(cam.position.x + f.x, cam.position.y + f.y, cam.position.z + f.z); m.ghost = d < 0.9; Object.assign(C, { x: cam.position.x, y: cam.position.y, z: cam.position.z, dx: f.x, dy: f.y, dz: f.z, yaw, pitch: -pitch, zoom: app.zoom });
   const near = app.mode === 'play' ? g.hitTest(C, f, 40, m, 0.35) : null; app.slow = near ? 0.55 : 1; const h = near && m.alive ? pickAt(f, 0.35, app.zoom ? 38 : 21) : null; app.aim = h && !g.pal(h.b) ? h : null; // încetinește la orice porumbel, ca să nu trădeze agenții
 }
@@ -107,8 +107,8 @@ function tag(b) { // numele prietenilor, în modul împreună
 function symbols(dt) {
   const g = app.game, D = app.dosar, me = g.me, t = app.time, zoom = app.zoom, team = g.coop ? unpackMarks(g.o.mirror ? g.team : g.agents.map(a => a.mk || '').join('')) : null; for (const s of names.values()) s.visible = false; marks.begin(Math.tan(cam.fov * 0.00873) / 0.7); if (app.hint && (app.hint.t -= dt) <= 0) app.hint = null;
   if (D && !app.cine) for (const b of g.birds) {
-    if (!b.alive || b.hidden && !b.nearCam || b === me) continue; const y = b.y + 1.5; if (g.pal(b)) { marks.put(ICON.pal, b.x, b.y + 1.42, b.z, 0.36); tag(b); continue; } const k = D.mark.get(b.id) || team?.get(b.id); if (b.exposed > 0) marks.put(ICON.alarm, b.x, y + Math.sin(t * 7) * 0.06, b.z, 0.56); else if (b.vip) marks.put(ICON.crown, b.x, y - 0.02, b.z, 0.5);
-    else if (app.hint?.l.includes(b) && !k) marks.put(ICON.ask, b.x, y, b.z, 0.5, Math.min(1, app.hint.t)); else if (k) marks.put(k === 1 ? ICON.red : ICON.green, b.x, y, b.z, 0.5); else if (zoom) { const v = D.verdict(b); if (v && D.r.get(b.id)?.vis) marks.put(v < 0 ? ICON.dotOk : v === 1 ? ICON.dotMid : ICON.dotRed, b.x, y - 0.1, b.z, 0.34); }
+    if (!b.alive || b.hidden && !b.nearCam || b === me) continue; const y = b.y + 1.5; if (g.pal(b)) { marks.put(ICON.pal, b.x, b.y + 1.42, b.z, 0.36); tag(b); continue; } const k = D.off ? 0 : D.mark.get(b.id) || team?.get(b.id); if (b.exposed > 0) marks.put(ICON.alarm, b.x, y + Math.sin(t * 7) * 0.06, b.z, 0.56); else if (b.vip) marks.put(ICON.crown, b.x, y - 0.02, b.z, 0.5);
+    else if (app.hint?.l.includes(b) && !k) marks.put(ICON.ask, b.x, y, b.z, 0.5, Math.min(1, app.hint.t)); else if (k) marks.put(k === 1 ? ICON.red : ICON.green, b.x, y, b.z, 0.5); else if (zoom && !D.off) { const v = D.verdict(b); if (v && D.r.get(b.id)?.vis) marks.put(v < 0 ? ICON.dotOk : v === 1 ? ICON.dotMid : ICON.dotRed, b.x, y - 0.1, b.z, 0.34); }
   }
   for (const o of g.files) marks.put(ICON.file, o.x, 1.55 + Math.sin(t * 2.4 + o.id) * 0.08, o.z, 0.5); marks.end(dt);
 }
@@ -131,7 +131,7 @@ function frame(now) {
     if (S.net && (S.sendT += real) > 0.062) party.tell();
   } else g.update(dt, { mx: 0, my: 0, yaw: app.yaw, pitch: 0 });
   camera(real); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  if (app.mode === 'play') { const ty = Math.tan(cam.fov * 0.0087266); if (g.me.alive && !g.over && (!g.o.mirror || g.ready)) app.dosar.update(dt, { x: C.x, y: C.y, z: C.z, yaw: app.yaw, pitch: app.pitch, ty, tx: ty * cam.aspect, zoom: app.zoom }); hud(real, cam); if (app.endT > 0 && (app.endT -= real) <= 0) results(); }
+  if (app.mode === 'play') { const ty = Math.tan(cam.fov * 0.0087266); if (g.me.alive && !g.over && !app.dosar.off && (!g.o.mirror || g.ready)) app.dosar.update(dt, { x: C.x, y: C.y, z: C.z, yaw: app.yaw, pitch: app.pitch, ty, tx: ty * cam.aspect, zoom: app.zoom }); hud(real); if (app.endT > 0 && (app.endT -= real) <= 0) results(); }
   const me = g.me, hid = me.hidden, P = cam.position, c = app.mode === 'menu' ? me : app.cine || { x: (app.ghost || me).x + Math.sin(app.yaw) * 9, z: (app.ghost || me).z + Math.cos(app.yaw) * 9 }; if (me.ghost && app.mode === 'play' && !app.cine) me.hidden = true; const cl = app.mode === 'play' ? g.birds.filter(b => !b.hidden && b !== me && Math.hypot(b.x - P.x, b.y + 0.6 - P.y, b.z - P.z) < 1.25) : []; for (const b of cl) b.hidden = b.nearCam = true;
   for (const b of g.birds) b.gy = b.air ? world().floor(b.x, b.z, b.y) : b.y; flock.update(g.birds, P, app.time, stage.t.near); symbols(dt); for (const b of cl) b.hidden = b.nearCam = false; me.hidden = hid; fx.update(dt, g, P, app.time); beasts.update(g, app.time, dt); if (!T_.nodraw) stage.render(c.x, c.z, app.time, dt); quality(raw);
 }

@@ -15,7 +15,8 @@ export const LEVELS = [
   { id: 1, name: 'Agent', hp: 2, wit: 0.32, notice: 0.42, aim: 1.5, hit: 0.66, mimic: 0.68, tell: [8, 15] },
   { id: 2, name: 'Maestru', hp: 1, wit: 0.45, notice: 0.62, aim: 1.05, hit: 0.8, mimic: 0.86, tell: [12, 22] },
 ];
-export const SUDDEN = 60, LENGTH = 170, RIVALS = 7, FLOCK = 34, EVENTS = ['coo', 'lift', 'bread', 'hawk', 'cat'], NEED = { coo: 3.6, lift: 3.6, hawk: 4.2 };
+export const SUDDEN = 20, BLOWN = 3.5, LENGTH = 170, RIVALS = 7, FLOCK = 34, EVENTS = ['coo', 'lift', 'bread', 'hawk', 'cat'], NEED = { coo: 3.6, lift: 3.6, hawk: 4.2 };
+const REACH = 1.7; // de la ce distanță iei un dosar sau o valiză: le iei din mers, fără să apeși nimic
 export const look = b => PLUMAGE[b.color % 8].name + (b.ring ? `, inel ${RINGS[b.ring].name}` : ', fără inel');
 export const dist2 = dist, turnTo = turn;
 
@@ -23,7 +24,7 @@ export class Game {
   // o: {level, hat, name, n rivali, flock, time, hp, goal:{k,…}, ally, gear:[…], evs:[…], evT, mag, players, coop, fill, demo, hero, mirror}
   constructor(world, fx, o, on) {
     this.w = world; this.fx = fx; this.o = o; this.on = on; this.multi = !!(o.players || o.mirror); this.coop = !!o.coop; this.goal = { k: 'all', ...o.goal }; this.G = this.goal.k; this.ally = this.coop || !!o.ally || this.G !== 'all';
-    this.out = []; this.seq = 0; this.nid = 1; this.evN = 0; this.agents = []; this.L = LEVELS[o.level || 0]; this.t = 0; this.time = this.left = o.time || LENGTH; this.birds = []; this.crates = []; this.bombs = []; this.files = []; this.puffs = []; this.cat = this.hawk = this.ev = this.crumbs = null; this.evT = o.evT ?? 15; this.crateT = 22; this.last = ''; this.over = false; this.leaveT = this.time * 0.25; this.mag = o.mag || 6;
+    this.out = []; this.seq = 0; this.nid = 1; this.evN = 0; this.agents = []; this.L = LEVELS[o.level || 0]; this.t = 0; this.time = this.left = o.time || LENGTH; this.birds = []; this.crates = []; this.bombs = []; this.files = []; this.puffs = []; this.cat = this.hawk = this.ev = this.crumbs = null; this.evT = o.evT ?? 15; this.crateT = 22; this.last = ''; this.over = false; this.help = o.help !== false; this.leaveT = this.time * 0.25; this.mag = o.mag || 6;
     this.stats = { kills: 0, wrong: 0, shots: 0, heads: 0, hurt: 0, gad: 0, max: 0, miss: 0, obey: 0, claw: 0, files: 0 }; this.gear = (o.gear || []).map(gadget).filter(Boolean).slice(0, 2).map(g => ({ id: g.id, n: g.n, cd: 0 })); world.smokes = this.puffs;
     if (!o.mirror) this.setup();
     this.ear = this.me;
@@ -208,17 +209,17 @@ export class Game {
     for (const b of this.agents) if (b.kind === 'bot' && b.alive && b !== by && dist(b, by) < 26 && this.w.sees(b, by)) b.bel.set(by, Math.min(1.2, (b.bel.get(by) || 0) + (by.kind === 'player' ? this.L.wit : 0.3)));
   }
   myKill(b, name, head, npc) { // urmările unui glonț al jucătorului de pe acest telefon
-    const m = this.me; if (npc) { this.stats.wrong++; m.exposed = 8; m.susp = 100; sfx.bad(); this.on.toast('Porumbel nevinovat! Ești demascat 8 secunde', 'bad'); }
+    const m = this.me; if (npc) { this.stats.wrong++; m.exposed = BLOWN; m.susp = 100; sfx.bad(); this.on.toast('Porumbel nevinovat! Te-au văzut toți', 'bad'); }
     else { this.stats.kills++; m.clean = true; sfx.hit(); this.on.toast(head ? `Lovitură în cap! Agentul ${name} e scos din joc` : `Agentul ${name} e scos din joc`, 'good'); this.on.found?.(b); }
   }
   kill(b, by, head, how) {
     if (!b.alive || this.over) return; const mine = by === this.me, m = this.me;
-    if (b.kind === 'decoy') { b.alive = false; b.hidden = true; this.fx.tin(b.x, b.y + 0.5, b.z); sfx.tin(clamp(0.5 - dist(b, this.ear) * 0.015, 0.1, 0.5)); this.emit('t', b.id); if (by && by !== m && by.kind === 'bot') by.exposed = Math.max(by.exposed, 4); return; }
+    if (b.kind === 'decoy') { b.alive = false; b.hidden = true; this.fx.tin(b.x, b.y + 0.5, b.z); sfx.tin(clamp(0.5 - dist(b, this.ear) * 0.015, 0.1, 0.5)); this.emit('t', b.id); if (by && by !== m && by.kind === 'bot') by.exposed = Math.max(by.exposed, BLOWN); return; }
     if (b.kind === 'player' && how !== 'left') { if (b.inv > 0 || by && by !== b && this.coop && by.kind === 'player') return; b.hp--; b.inv = 0.8; if (b === m) { this.stats.hurt++; sfx.hurt(); this.on.hurt(by); } this.emit('h', b.id, by.id, b.hp); if (b.hp > 0) { this.fx.feathers(b.x, b.y + 0.6, b.z, 7); if (by.kind === 'player') by.clean = true; return; } }
     if (b.vip) { if (b.inv > this.t) return; b.inv = this.t + 0.8; b.hp--; this.stats.vip = (this.stats.vip || 0) + 1; this.fx.feathers(b.x, b.y + 0.6, b.z, 12); if (mine) b.hp = 0; if (b.hp > 0) { sfx.bad(); this.on.toast(b.hp === 1 ? 'Protejatul e rănit grav! Mai rezistă o lovitură' : 'Protejatul a fost rănit!', 'bad'); b.wait = null; this.flee(b, by.x, by.z); return; } b.alive = false; b.hidden = true; this.finish(false, mine ? 'vipme' : 'vip', by); return; }
     if (b.boss && b.hp > 1 && how !== 'left') { this.morph(b, by); return; }
     b.alive = false; b.hidden = true; b.place = this.alive.length + 1; this.fx.feathers(b.x, b.y + 0.6, b.z, b.kind === 'npc' ? 18 : 30); if (b.kind !== 'npc' && how !== 'left') this.fx.dropHat(b.hat, b.x, b.y + 1.1, b.z); this.emit('k', b.id, by ? by.id : -1, head ? 1 : 0, b.kind === 'npc' ? 1 : 0, b.kind === 'npc' ? '' : b.name, by ? by.name : '', HATS.findIndex(h => h.id === b.hat)); if (how === 'left') { this.on.toast(`${b.name} a ieșit din joc`, ''); this.check(b, null); return; }
-    if (b.kind === 'npc') { by.exposed = 8; by.susp = 100; if (mine) this.myKill(b, '', head, true); else this.on.feed(by, null); if (!(this.ally && by.kind !== 'player')) for (const o of this.agents) if (o.kind === 'bot' && o !== by) o.bel.set(by, Math.max(o.bel.get(by) || 0, dist(o, by) < 16 ? 0.95 : 0.6)); }
+    if (b.kind === 'npc') { by.exposed = BLOWN; by.susp = 100; if (mine) this.myKill(b, '', head, true); else this.on.feed(by, null); if (!(this.ally && by.kind !== 'player')) for (const o of this.agents) if (o.kind === 'bot' && o !== by) o.bel.set(by, Math.max(o.bel.get(by) || 0, dist(o, by) < 16 ? 0.95 : 0.6)); }
     else { if (by !== b) by.kills++; if (mine && b !== m) this.myKill(b, b.name, head, false); else if (b !== m) this.on.feed(by, b, head); }
     if (!this.o.demo) this.check(b, by);
   }
@@ -232,6 +233,9 @@ export class Game {
     if (!m.alive) this.finish(false, 'mort', by, n + 1); else if (G === 'target' ? b === this.target : G === 'boss' ? b === this.boss : G !== 'files' && foes === 0) this.finish(true, '', null, 1);
   }
   finish(win, why = '', by = null, place = 0) { if (this.over) return; this.over = true; if (win) { this.me.gunT = this.me.armed ? 9 : 0; sfx.win(); } else sfx.lose(); this.on.end({ win, why, by, place }); }
+  timeout() { // a trecut și duelul final: runda se termină oricum
+    this.late = true; if (this.multi) return this.close(); const m = this.me, n = this.alive.filter(a => a.kills >= m.kills).length; if (this.o.free && m.kills && n === 1) return this.finish(true, 'puncte', null, 1); this.finish(false, 'timp', null, n);
+  }
   close() { // finalul unei runde cu prietenii
     this.over = true; const row = (a, i, top) => [a.alive ? a.kills === top ? 1 : i + 1 : a.place, a.name, a.kills, a.kind === 'player' ? 1 : 0, a.id];
     if (this.coop) { this.win = this.foes() === 0; this.rank = this.agents.filter(a => a.kind === 'player').sort((x, y) => y.kills - x.kills).map((a, i) => [i + 1, a.name, a.kills, 1, a.id]); }
@@ -301,7 +305,7 @@ export class Game {
         const e = { x: g.x + (ok ? 0 : rnd(-1, 1)), y: g.y + (ok ? 0.6 : rnd(0.2, 1.8)), z: g.z + (ok ? 0 : rnd(-1, 1)) }; this.fx.tracer(a, e, '#ffd0b0'); this.emit('s', b.id, 0, ...[a.x, a.y, a.z, e.x, e.y, e.z].map(r2)); sfx.shot(clamp(0.5 - dist(b, this.ear) * 0.012, 0.12, 0.5)); this.noise(b, ok ? g : null); if (ok) this.kill(g, b, false);
         if (b.alive && (!g.alive || b.shots >= (v ? 1 : 3))) { quit(); if (b.y < 0.4) this.flee(b, g.x, g.z); }
       }
-    } else { b.aim = Math.max(0, b.aim - dt * (this.left <= 0 ? 0 : 1.5)); b.lost += dt; if (b.lost > (v ? 30 : this.left <= 0 ? 25 : 8)) return quit(); b.rp = (b.rp || 0) - dt; if (b.rp <= 0 || !b.path?.length) { b.rp = 0.8; b.path = this.w.path(b.x, b.z, g.x, g.z); } this.follow(b, dt, this.left <= 0 ? 3.6 : v ? 1.9 : 2.1); }
+    } else { b.aim = Math.max(0, b.aim - dt * (this.left <= 0 ? 0 : 1.5)); b.lost += dt; if (b.lost > (v ? 30 : this.left <= 0 ? 25 : g.exposed > 0 ? 8 : 4.5)) return quit(); b.rp = (b.rp || 0) - dt; if (b.rp <= 0 || !b.path?.length) { b.rp = 0.8; b.path = this.w.path(b.x, b.z, g.x, g.z); } this.follow(b, dt, this.left <= 0 ? 3.6 : v ? 1.9 : 2.1); }
   }
 
   // ---- jucători de pe alte telefoane (doar la gazdă) ----
@@ -312,7 +316,7 @@ export class Game {
       if (!Array.isArray(a) || !(a[0] > b.aseq) || !a.slice(2).every(Number.isFinite)) continue; b.aseq = a[0];
       if (a[1] === 's' && a.length >= 11 && this.t - (b.shotT ?? -9) > 0.15) { b.shotT = this.t; const [, , id, head, sn, ax, ay, az, bx, by, bz] = a, v = this.birds[id], ok = v && v !== b && v.alive && !v.gone && !(this.coop && v.kind === 'player') && Math.hypot(v.x - bx, v.z - bz) < 2.6, p = { x: ax, y: ay, z: az }, e = { x: bx, y: by, z: bz }; b.gunT = 2; b.kick = 1; b.weapon = sn ? 'sniper' : 'gun'; this.fx.tracer(p, e); sfx.shot(clamp(0.5 - dist(b, this.ear) * 0.012, 0.12, 0.5), sn); this.resolve(b, ok ? { b: v, head: !!head } : null, p, e, sn); }
       else if (a[1] === 'n' && a.length >= 8 && b.nade > 0) { b.nade--; this.launch({ x: b.x, y: clamp(a[3], 0, 20), z: b.z, vx: clamp(a[5], -12, 12), vy: clamp(a[6], -12, 16), vz: clamp(a[7], -12, 12), t: 1.8, by: b }); }
-      else if (a[1] === 'g' && a.length >= 6 && GADGETS[a[2]]) { const g = GADGETS[a[2]]; if ((b.used[g.id] = (b.used[g.id] || 0) + 1) <= g.n) { const p = { x: clamp(a[3], -L, L), z: clamp(a[4], -L, L), id: a[5] }, d = dist(p, b) || 1; if (d > 7) { p.x = b.x + (p.x - b.x) * 7 / d; p.z = b.z + (p.z - b.z) * 7 / d; } this.show(b, g.id, p); this.apply(b, g.id, p); } }
+      else if (a[1] === 'g' && this.help && a.length >= 6 && GADGETS[a[2]]) { const g = GADGETS[a[2]]; if ((b.used[g.id] = (b.used[g.id] || 0) + 1) <= g.n) { const p = { x: clamp(a[3], -L, L), z: clamp(a[4], -L, L), id: a[5] }, d = dist(p, b) || 1; if (d > 7) { p.x = b.x + (p.x - b.x) * 7 / d; p.z = b.z + (p.z - b.z) * 7 / d; } this.show(b, g.id, p); this.apply(b, g.id, p); } }
     }
   }
   remote(b, dt) {
@@ -349,25 +353,25 @@ export class Game {
     if (cd > 4.6 || mag) m.brave = 0; if (hawk && !E.ok) { if (!E.bad && E.age > 1.05 && (mag > 0.2 || m.air || m.act === 'peck' || m.act === 'coo')) { E.bad = 1; this.on.event(E); } why = E.bad ? 'Te-ai mișcat sub uliu' : 'Nu te mișca!'; if (!E.bad) r = Math.min(r, 0); }
     if (this.crumbs && dist(m, this.crumbs) < 4 && m.act === 'peck') r = -30; if (m.gunT > 0) { m.susp = Math.max(m.susp, 80); why = 'Ai arma la vedere'; r = 0; }
     if (m.clean && m.gunT <= 0) { m.clean = false; m.susp = Math.min(m.susp, 50); } if (fog) { r = -32; why = 'Ești ascuns în fum'; if (m.exposed > 0) m.exposed = Math.max(0, m.exposed - dt * 1.5); }
-    if (r < 0 || m.susp < cap) m.susp = clamp(m.susp + r * dt, 0, 100); if (m.exposed > 0) { m.susp = 100; why = 'Toți știu cine ești'; } m.why = why; if (this.t > 3) this.stats.max = Math.max(this.stats.max, m.susp);
+    if (r <= 0 && m.susp > 66 && m.gunT <= 0) r = Math.min(r, -32); if (r < 0 || m.susp < cap) m.susp = clamp(m.susp + r * dt, 0, 100); if (m.exposed > 0) { m.susp = 100; why = 'Te văd toți'; m.blown = 1; } else if (m.blown) { m.blown = 0; if (m.gunT <= 0) m.susp = Math.min(m.susp, 45); else m.clean = true; } m.why = why; if (this.t > 3) this.stats.max = Math.max(this.stats.max, m.susp);
     // dosare de adunat
-    if (m.act === 'peck') for (const f of this.files) if (dist(f, m) < 1.35 && m.y < 0.6) { f.p += dt / 1.2; m.why = 'Iei dosarul'; if (f.p >= 1) { this.files.splice(this.files.indexOf(f), 1); this.fx.dropFile(f); this.stats.files++; sfx.paper(); const n = this.files.length; if (!n) this.finish(true, '', null, 1); else this.on.toast(n === 1 ? 'Ai luat dosarul. A mai rămas unul' : `Ai luat dosarul. Au mai rămas ${n}`, 'good'); } break; }
+    for (const f of this.files) { if (dist(f, m) > REACH || m.y > 1.2) { f.p = Math.max(0, f.p - dt); continue; } f.p += dt / 0.4; m.why = 'Iei dosarul'; if (f.p >= 1) { this.files.splice(this.files.indexOf(f), 1); this.fx.dropFile(f, m); this.stats.files++; sfx.paper(); const n = this.files.length; if (!n) this.finish(true, '', null, 1); else this.on.toast(n === 1 ? 'Ai luat dosarul. Mai e unul' : `Ai luat dosarul. Mai sunt ${n}`, 'good'); } break; }
   }
   obey(e) { if (!e || e.ok) return; e.ok = true; this.stats.obey++; this.me.susp = clamp(this.me.susp - 30, 0, 100); this.on.toast('Perfect camuflat', 'good'); this.on.event(e); }
 
   update(dt, i) {
     this.t += dt; const demo = this.o.demo;
     if (!demo && !this.over) {
-      const was = this.left; this.left -= dt; if (was > 0 && this.left <= 0) { if ((this.G === 'vip' || this.G === 'survive') && this.me.alive) return this.finish(true, '', null, 1); this.on.toast('Stolul a plecat. Toți agenții sunt la vedere!', 'bad'); sfx.alert(); }
-      if (this.multi && this.left < -SUDDEN) return this.close();
+      const was = this.left; this.left -= dt; if (was > 0 && this.left <= 0) { if ((this.G === 'vip' || this.G === 'survive') && this.me.alive) return this.finish(true, '', null, 1); this.on.toast(`Stolul a plecat. Se termină în ${SUDDEN} de secunde!`, 'bad'); sfx.alert(); }
+      if (this.left < -SUDDEN) return this.timeout();
       if (this.left <= 0) for (const a of this.agents) { a.exposed = 1; a.susp = 100; }
       this.leaveT -= dt; if (this.leaveT <= 0) { this.leaveT = this.time * 0.75 / (this.o.flock ?? FLOCK); const c = this.birds.filter(b => b.kind === 'npc' && b.alive && !b.gone && !b.fly && !b.vip), b = c.length && pick(c); if (b) { b.gone = true; b.wait = null; const a = rnd(0, 6.28); this.flyTo(b, b.x + Math.cos(a) * 60, 26, b.z + Math.sin(a) * 60, 3, 6); } }
-      this.crateT -= dt; if (this.crateT <= 0 && this.left > 10 && this.o.crates !== false) { this.crateT = rnd(24, 34); if (this.crates.length < 2) { const q = this.w.airy(0, 0, 17), hurt = this.agents.some(a => a.kind === 'player' && a.alive && a.hp < (this.o.hp ?? this.L.hp)), c = { x: q.x, y: 16, z: q.z, id: this.nid++, k: pick([...(this.G === 'survive' ? [] : ['sniper', 'nade']), 'dosar', ...(hurt ? ['seed', 'seed'] : [])]) }; this.crates.push(c); this.fx.addCrate(c); this.on.toast('A căzut o valiză', ''); } }
+      this.crateT -= dt; if (this.crateT <= 0 && this.left > 10 && this.o.crates !== false) { this.crateT = rnd(24, 34); if (this.crates.length < 2) { const q = this.w.airy(0, 0, 17), hurt = this.agents.some(a => a.kind === 'player' && a.alive && a.hp < (this.o.hp ?? this.L.hp)), c = { x: q.x, y: 16, z: q.z, id: this.nid++, k: pick([...(this.G === 'survive' ? [] : ['sniper', 'nade']), ...(this.help ? ['dosar'] : []), ...(hurt || this.G === 'survive' && !this.help ? ['seed', 'seed'] : [])]) }; this.crates.push(c); this.fx.addCrate(c); this.on.toast('A căzut o valiză', ''); } }
     }
     this.event(dt); if (Math.random() < dt / 16) this.spots[(this.G === 'files' && this.files.length ? 4 : Math.random() * 5) | 0] = this.w.spot();
     if (this.cat) this.catStep(dt); if (this.hawk && (this.hawk.t += dt / 4.8) > 1) this.hawk = null; if (this.crumbs && (this.crumbs.t -= dt) <= 0) { this.crumbs = null; this.fx.setCrumbs(null); } this.fogStep(dt);
     for (const b of this.birds) { if (!b.alive) continue; if (b.remote) this.remote(b, dt); else if (b.kind === 'npc') b.fly ? this.flying(b, dt) : this.natural(b, dt); else if (b.kind === 'bot') this.bot(b, dt); else if (b.kind === 'decoy') { b.life -= dt; if (b.life <= 0) { b.alive = false; b.hidden = true; this.fx.smoke(b.x, b.y + 0.4, b.z, 8, '#fff6ea', 1); } else this.drive(b, dt, 0, 0); } else if (demo) this.drive(b, dt, 0, 0); else if (!this.over) this.player(dt, i); else this.drive(b, dt, 0, 0); if (b.alive) this.pose(b, dt); if (demo && b.kind === 'npc' && !b.fly) this.aside(b); }
-    for (const c of [...this.crates]) { if (c.y > 0) c.y = Math.max(0, c.y - dt * 3.2); else for (const a of this.agents) if (a.alive && dist(a, c) < 1.05 && a.y < 1) { this.crates.splice(this.crates.indexOf(c), 1); this.fx.dropCrate(c); this.fx.smoke(c.x, 0.4, c.z, 8, '#fff6ea', 1); if (a.kind === 'player') { if (c.k === 'seed') a.hp++; if (c.k === 'nade') a.nade += 2; if (c.k === 'dosar') this.intel(a); if (a === this.me) this.gift(c.k); } this.emit('p', a.id, c.k, r2(c.x), r2(c.z)); break; } }
+    for (const c of [...this.crates]) { if (c.y > 0) c.y = Math.max(0, c.y - dt * 3.2); else for (const a of this.agents) if (a.alive && dist(a, c) < (a.kind === 'player' ? REACH : 1.05) && a.y < 1.4) { this.crates.splice(this.crates.indexOf(c), 1); this.fx.dropCrate(c); this.fx.smoke(c.x, 0.4, c.z, 8, '#fff6ea', 1); if (a.kind === 'player') { if (c.k === 'seed') a.hp++; if (c.k === 'nade') a.nade += 2; if (c.k === 'dosar') this.intel(a); if (a === this.me) this.gift(c.k); } this.emit('p', a.id, c.k, r2(c.x), r2(c.z)); break; } }
     for (const b of [...this.bombs]) { b.t -= dt; b.vy -= 13 * dt; const v = Math.hypot(b.vx, b.vy, b.vz) || 1, st = v * dt, h = this.w.ray(b.x, b.y, b.z, b.vx / v, b.vy / v, b.vz / v, st + 0.18); if (h < st + 0.17) { if (b.y < 0.35) { b.vy = Math.abs(b.vy) * 0.4; b.vx *= 0.6; b.vz *= 0.6; } else { b.vx *= -0.35; b.vz *= -0.35; b.vy *= 0.4; } } else { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } b.y = Math.max(0.17, b.y); if (b.t <= 0) { this.bombs.splice(this.bombs.indexOf(b), 1); this.fx.dropBomb(b); this.boom(b); } }
   }
   fogStep(dt) { for (const p of [...this.puffs]) { p.t -= dt; if (p.t <= 0) this.puffs.splice(this.puffs.indexOf(p), 1); } }
