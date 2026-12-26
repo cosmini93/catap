@@ -1,7 +1,9 @@
 // Constructorul de hărți: piese care se lipesc într-o singură plasă, plus coliziuni simple (cutii și cilindri) și drumuri.
 import * as T from '../vendor/three.module.min.js';
 import { merge, paint, box, sculpt, hex, mix, warp, prism } from './geo.js';
-import { worldMaterial, floorMaterial, signMaterial, foliage, weather, bind, U, BLACK, WHITE } from './look.js';
+import { worldMaterial, floorMaterial, signMaterial, weather, bind, U, BLACK, WHITE } from './look.js';
+import { Frunzis, tree, fir, bush, flower, clump, fallen, lawn, drift } from './verde.js';
+import { floorOf } from './assets.js';
 import { GREY, scenery, sunDir } from './foto.js';
 import { lamps } from './textures.js';
 import { Life } from './life.js';
@@ -15,17 +17,17 @@ const Q = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 export class WorldBase {
   constructor(id, pics = {}) { // pics: fotografia, umbrirea din volum și cea de pe jos
-    this.id = id; this.pics = pics; dice = seed([...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)); bind(); this.group = new T.Group(); this.cols = []; this.perches = []; this.parts = []; this.back = []; this.blobs = []; this.far = []; this.anim = []; this.lamps = []; this.own = []; this.hide = []; this.life = new Life(); this.q = 0; this.ox = this.oz = 0; this.fogc = '#fff';
+    this.id = id; this.pics = pics; dice = seed([...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)); bind(); this.group = new T.Group(); this.cols = []; this.perches = []; this.parts = []; this.back = []; this.frz = new Frunzis(rnd); this.frzF = new Frunzis(rnd); this.jos = new Frunzis(rnd); this.leaves = []; this.anim = []; this.lamps = []; this.own = []; this.hide = []; this.life = new Life(); this.q = 0; this.ox = this.oz = 0; this.fogc = '#fff';
     this[id](); const wm = worldMaterial(), mk = (p, sh) => { if (!p.length) return; const m = new T.Mesh(merge(p), wm); m.castShadow = sh; m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); this.tris = (this.tris || 0) + m.geometry.index.count / 3; }; mk(this.parts, true); mk(this.back, false); this.parts = this.back = null;
-    this.buildGrid(); for (const [b, sh] of [[this.blobs, true], [this.far, false]]) if (b.length) { const f = foliage(b); f.castShadow = sh; this.group.add(f); (this.leaves ||= []).push(f); }
-    this.end(); this.life.build(); this.group.add(this.life.group); dice = Math.random; this.dress();
+    this.buildGrid(); this.end(); for (const [f, sh] of [[this.frz, true], [this.frzF, false], [this.jos, false]]) { const m = f.build(pics.verde, sh); if (m) { this.group.add(m); this.leaves.push(m); } }
+    this.life.build(); this.group.add(this.life.group); dice = Math.random; this.dress();
   }
   end() { this[this.id + 'End']?.(); }
   dress() { // împrejurimile din fotografie și valorile comune ale materialelor
     this.sky = scenery(this.photo); this.group.add(this.sky); this.lampT = this.lamps.length ? lamps(this.lamps, 60) : BLACK; this.sunV = sunDir(this.photo); this.apply();
     if (this.rainy || this.snowy) { this.fall = weather(this.rainy ? 'ploaie' : 'ninsoare', this.rainy ? 900 : 700); this.group.add(this.fall); this.hide.push(this.fall); }
   }
-  detail(k) { if (this.grass) this.grass.count = Math.floor(this.grass.instanceMatrix.count * k); if (this.fall) this.fall.geometry.instanceCount = Math.floor(this.fall.userData.n * k); }
+  detail(k) { for (const m of this.leaves) m.geometry.setDrawRange(0, Math.floor(m.userData.n / 3 * (0.4 + 0.6 * k)) * 3); if (this.gazon) for (const m of this.gazon) m.geometry.instanceCount = Math.floor(m.userData.n * k); if (this.fall) this.fall.geometry.instanceCount = Math.floor(this.fall.userData.n * k); }
   apply() { U.uL.value = this.lampT; U.uLS.value = 60; U.uWet.value = this.wet || 0; U.uSnow.value = this.snow || 0; U.uGlow.value = this.glow ?? 0.6; U.uRain.value = this.rainy ? 1 : 0; const p = this.photo, P = this.pics; U.uPh.value = P.pano || GREY; U.uPc.value.set(0, p.h, 0, (p.rot || 0) * Math.PI / 180); U.uAV.value = P.vol || WHITE; U.uAG.value = P.jos || WHITE; }
   update(dt, t) { for (const f of this.anim) f(t, dt); this.life.update(t, dt); }
   dispose() { this.group.traverse(o => { o.geometry?.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose(); if (m.uniforms !== undefined && o === this.sky) { m.dispose(); continue; } m.dispose(); } o.dispose?.(); }); this.life.dispose(); if (this.lampT && this.lampT !== BLACK) this.lampT.dispose(); }
@@ -50,10 +52,9 @@ export class WorldBase {
     this.geo(new T.CylinderGeometry(r1, r0, h, o.n || 18, 1, !!o.open), x, y0 + h / 2, z, color, m, o);
     if (o.solid !== false && !o.far) this.col({ x, z, r: Math.max(r0, r1), y0, y1: y0 + h }); if (o.perch) this.perch(x, z, y0 + h, r1 * 0.5, r1 * 0.5);
   }
-  turn(x, y, z, pts, color, m = 0, o = {}) { return this.geo(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), o.n || 24), x, y, z, color, m, o); }
+  turn(x, y, z, pts, color, m = 0, o = {}) { if (y < 0.01 && !pts[0][0] && !pts[0][1]) pts = pts.slice(1); return this.geo(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), o.n || 24), x, y, z, color, m, o); }
   tube(pts, r, color, m = 0, o = {}) { const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), !!o.closed); return this.geo(new T.TubeGeometry(c, o.seg || pts.length * 5, r, o.n || 6, !!o.closed), 0, 0, 0, color, m, o); }
   ball(x, y, z, r, color, m = 0, o = {}) { const g = new T.SphereGeometry(r, o.n || 14, (o.n || 14) * 0.7 | 0); g.scale(o.sx || 1, o.sy || 1, o.sz || 1); return this.geo(g, x, y, z, color, m, o); }
-  bush(x, y, z, r, color, sy = 1, n = 0, far) { const [X, Z] = this.xz(x, z); (far ? this.far : this.blobs).push({ x: X, y, z: Z, r, sy, color, n: n || Math.round(26 + r * r * 13) }); const g = new T.IcosahedronGeometry(r * 0.84, far ? 1 : 2); g.scale(1, sy, 1); const c = mix(hex(color), hex('#0c1a12'), 0.5); this.geo(g, x, y, z, '#' + c.getHexString(), LEAF, { far }); }
   blobby(list, cell, x, y, z, m = 0, o = {}) { return this.geo(sculpt(list, cell), x, y, z, null, m, o); }
   sign(t, w, h, x, y, z, ry, o = {}) { const m = new T.Mesh(new T.PlaneGeometry(w, h), o.glow ? new T.MeshBasicMaterial({ map: t, color: new T.Color(o.glow, o.glow, o.glow), transparent: !!o.cut }) : signMaterial({ map: t, roughness: 0.6, transparent: !!o.cut, alphaTest: o.cut ? 0.5 : 0 })); const [X, Z] = this.xz(x, z); m.position.set(X, y, Z); m.rotation.y = ry + this.q * Math.PI / 2; m.receiveShadow = true; this.group.add(m); return m; }
   text(s, w, h, x, y, z, ry, o = {}) { // firmă cu text
@@ -62,7 +63,6 @@ export class WorldBase {
   prism(pts, len, x, y, z, color, m = 0, o = {}) { return this.geo(prism(pts, len, o.cap), x, y, z, color, m, o); }
   sit(kind, x, z, rot, o = {}) { this.at(x, z, rot, () => { const d = o.dx || 0, [X, Z] = this.xz(d, o.dz ?? -0.12); this.life.person(kind, X, Z, this.q * Math.PI / 2, { ...o, sit: 1 }); this.col({ x: d, z: (o.dz ?? -0.12) - 0.05, hx: 0.8, hz: 0.62, y0: 1.2, y1: 5.1, soft: 0 }); this.col({ x: d, z: 1.35, hx: 0.62, hz: 0.5, y0: 0, y1: 1.8, soft: 0 }); }); } // om așezat pe o bancă întoarsă la fel
   stand(kind, x, z, ry, o = {}) { const [X, Z] = this.xz(x, z); this.life.person(kind, X, Z, ry + this.q * Math.PI / 2, o); if (o.solid !== false) this.col({ x, z, r: 0.66 * (o.scale || 1), y0: 0, y1: 6.2 }); }
-  hedge(x, z, w, d, h, cs = ['#3f7f35', '#4b8c3c']) { this.box(x, z, w, d, 0, h, '#28502a', LEAF, { sharp: 1, perch: true }); const nx = Math.max(1, Math.round(w / 1.5)), nz = Math.max(1, Math.round(d / 1.5)); let q = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [X, Z] = this.xz(x + ((i + 0.5) / nx - 0.5) * w, z + ((j + 0.5) / nz - 0.5) * d); this.blobs.push({ x: X, y: h * 0.56, z: Z, r: Math.max(0.85, Math.min(w, d) * 0.62), sy: h / Math.min(w, d) * 0.9, color: cs[q++ % cs.length], n: 38 }); } }
   lit(x, z, r, color, p = 1) { const [X, Z] = this.xz(x, z); this.lamps.push([X, Z, r, color, p]); }
 
   // ---- podea ----
@@ -75,10 +75,16 @@ export class WorldBase {
   speck(g, H, n, cs, a = 1, b = 3) { for (let i = 0; i < n; i++) { g.fillStyle = cs[i % cs.length]; const s = rnd(a, b) / 17; g.fillRect(rnd(-H, H), rnd(-H, H), s, s); } }
 
   // ---- obiecte de stradă ----
-  tree(x, z, s, cs = ['#4d9a3f', '#63ad45', '#3b8a3d'], o = {}) {
-    const g = new T.CylinderGeometry(0.42 * s, 0.62 * s, 6.4 * s, 14, 10), ph = x * 3 + z, bx = rnd(-0.5, 0.5) * s, bz = rnd(-0.5, 0.5) * s; warp(g, v => { const y = v.y + 3.2 * s, a = Math.atan2(v.x, v.z), k = 1 + 1.15 * Math.exp(-y * 1.6) * (0.5 + 0.5 * Math.sin(a * 5 + ph)) + 0.08 * Math.sin(a * 3 + y * 1.3); v.x = v.x * k + bx * (y / 6 / s) ** 2; v.z = v.z * k + bz * (y / 6 / s) ** 2; });
-    this.geo(g, x, 3.2 * s, z, o.bark || '#7b5a42', WOOD + V); if (!o.soft) this.col({ x, z, r: 0.72 * s, y0: 0, y1: 6 * s }); const top = [x + bx, 5.4 * s, z + bz];
-    const L = o.leaves || [[0, 8.1, 0, 2.9], [2.2, 7, 1, 2.1], [-2, 7.3, -1.2, 2.2], [0.4, 9.9, 0.4, 2], [-1.2, 7.1, 2, 1.9], [1.2, 7.2, -2.1, 1.9]]; L.forEach(([a, b, c, r], i) => { this.bush(x + a * s, b * s, z + c * s, r * s, cs[i % cs.length], 0.86); if (i) this.tube([top, [x + a * 0.45 * s + bx * 0.5, (5.4 + (b - 5.4) * 0.6) * s, z + c * 0.45 * s + bz * 0.5], [x + a * 0.85 * s, (b - 0.3) * s, z + c * 0.85 * s]], 0.13 * s, o.bark || '#7b5a42', WOOD + V, { seg: 5, n: 5 }); });
+  wood(list, far) { for (const g of list) { g.userData.mat = BARK; (far ? this.back : this.parts).push(g); } }
+  tree(x, z, s, kind = 'plop', o = {}) { const [X, Z] = this.xz(x, z); this.wood(tree(o.far ? this.frzF : this.frz, rnd, X, Z, s, kind, o), o.far); if (!o.far) this.col({ x, z, r: 0.72 * s, y0: 0, y1: 6 * s }); }
+  fir(x, z, H, R, o = {}) { const [X, Z] = this.xz(x, z); this.wood(fir(o.far ? this.frzF : this.frz, rnd, X, Z, H, R, o), o.far); }
+  bush(x, y, z, r, o = {}) { const [X, Z] = this.xz(x, z), k = o.ball ? 0.72 : 0.5, sy = o.sy ?? 0.9; bush(o.far ? this.frzF : this.frz, rnd, X, y, Z, r, o); if (r > 0.3) { const g = new T.IcosahedronGeometry(r * k, 1); g.scale(1, sy, 1); this.geo(g, x, y, z, '#1d2a14', LEAF, { far: o.far }); } }
+  smoc(x, z, s, o = {}) { const [X, Z] = this.xz(x, z); clump(this.jos, rnd, X, o.y || 0, Z, s, o); }
+  drift(n, H) { if (!this.pics.verde) return; const d = drift(this.pics.verde, n, H); this.group.add(d); this.hide.push(d); } // frunze în cădere
+  leaf(x, z, y = 0) { const [X, Z] = this.xz(x, z); fallen(this.jos, rnd, X, y, Z); }
+  lawn(paths) { // gazonul: peste tot în afară de alei și de ce stă pe jos
+    const S = 60, N = 512, t = tex(N, N, g => { const k = N / S; g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2); g.scale(k, k); g.fillStyle = '#000'; g.filter = 'blur(2px)'; g.beginPath(); paths(g); g.fill(); g.filter = 'blur(1px)'; for (const c of this.cols) if (c.y0 < 0.4 && !c.soft) { g.beginPath(); if (c.r) g.arc(c.x, c.z, c.r + 0.02, 0, 7); else g.rect(c.x - c.hx, c.z - c.hz, c.hx * 2, c.hz * 2); g.fill(); } });
+    t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; const f = floorOf('iarba'); this.mown = t; if (!f) return; this.gazon = [lawn(t, f, 4200, [0, 6.4, 4.6], true), lawn(t, f, 7000, [6.2, 15, 10])]; for (const m of this.gazon) { this.group.add(m); this.hide.push(m); }
   }
   bench(x, z, rot, wood = '#b0733f') { // rot: sferturi de cerc
     this.at(x, z, rot, () => {
@@ -103,8 +109,18 @@ export class WorldBase {
   }
   barrel(x, z, o = {}) { const h = o.h || 2.6, r = o.r || 0.95; if (o.steel) { this.cyl(x, z, r, r, 0, h, o.steel, METAL, { perch: true, n: 22 }); for (const y of [0.03, h * 0.33, h * 0.66, h - 0.05]) this.geo(new T.TorusGeometry(r, 0.05, 5, 22).rotateX(Math.PI / 2), x, y, z, o.steel, METAL); return; } this.turn(x, 0, z, [[0, 0], [r * 0.82, 0], [r, h * 0.5], [r * 0.82, h], [r * 0.76, h - 0.06], [0, h - 0.06]], '#a46b3c', WOOD + V, { n: 20 }); for (const [y, k] of [[0.14, 0.875], [0.3, 0.945], [0.7, 0.945], [0.86, 0.875]]) this.geo(new T.CylinderGeometry(r * k + 0.02, r * k + 0.02, 0.13, 20, 1, true), x, h * y, z, '#4a4f55', METAL); this.col({ x, z, r, y0: 0, y1: h }); this.perch(x, z, h, r * 0.4, r * 0.4); }
   crate(x, z, s, y = 0, c = '#b98a55') { const h = s * 0.92; this.bx(x, z, s * 0.94, s * 0.94, y + 0.02, h - 0.04, c, PLANK); for (const a of [-1, 1]) for (const b of [-1, 1]) this.bx(x + a * (s / 2 - 0.08), z + b * (s / 2 - 0.08), 0.17, 0.17, y, h, '#8f6539', WOOD + V); for (const yy of [0, h - 0.17]) for (const k of [-1, 1]) { this.bx(x, z + k * (s / 2 - 0.06), s, 0.13, y + yy, 0.17, '#9a6f40', WOOD); this.bx(x + k * (s / 2 - 0.06), z, 0.13, s, y + yy, 0.17, '#9a6f40', WOOD); } this.col({ x, z, hx: s / 2, hz: s / 2, y0: y, y1: y + h }); this.perch(x, z, y + h, s / 2 - 0.4, s / 2 - 0.4); return y + h; }
-  pot(x, z, r, h, plant, c = '#b8623d', n = 5) { this.turn(x, 0, z, [[0, 0], [r * 0.7, 0], [r * 0.95, h * 0.85], [r * 1.08, h * 0.86], [r * 1.08, h], [r * 0.9, h], [r * 0.86, h - 0.12], [0, h - 0.12]], c, WALL, { n: 18 }); this.col({ x, z, r: r * 1.05, y0: 0, y1: h }); if (plant) for (let i = 0; i < n; i++) { const a = i * 2.4; this.bush(x + Math.cos(a) * r * 0.45, h + r * 0.5 + (i % 3) * r * 0.3, z + Math.sin(a) * r * 0.45, r * (0.62 + (i % 2) * 0.16), Array.isArray(plant) ? plant[i % plant.length] : plant, 0.95, 26); } }
-  flowers(x, z, w, d, y, n, cs = ['#ff5468', '#ffd23f', '#ffffff', '#d86bd1', '#ff8a3c']) { for (let i = 0; i < n; i++) { const fx = x + rnd(-w / 2, w / 2), fz = z + rnd(-d / 2, d / 2), h = rnd(0.3, 0.75), c = cs[i % cs.length]; this.bx(fx, fz, 0.045, 0.045, y, h, '#4f9a45', LEAF, { sharp: 1 }); for (let k = 0; k < 5; k++) { const a = k * 1.257 + i; const p = new T.CircleGeometry(0.1, 5); p.scale(1, 0.75, 1); p.rotateX(-1.15); p.translate(0, 0, 0.09); p.rotateY(a); this.geo(p, fx, y + h, fz, c, CLOTH + 0.4); } this.geo(new T.IcosahedronGeometry(0.06, 0), fx, y + h + 0.03, fz, c === '#ffd23f' ? '#a8571f' : '#ffc93c'); } }
+  pot(x, z, r, h, plant, c = '#b8623d', o = {}) { this.turn(x, 0, z, [[0, 0], [r * 0.7, 0], [r * 0.95, h * 0.85], [r * 1.08, h * 0.86], [r * 1.08, h], [r * 0.9, h], [r * 0.86, h - 0.12], [0, h - 0.12]], c, WALL, { n: 22 }); this.geo(new T.CircleGeometry(r * 0.87, 18).rotateX(-1.5708), x, h - 0.11, z, '#2c2118', CLOTH + 0.4); this.col({ x, z, r: r * 1.05, y0: 0, y1: h }); this.plant(plant, x, h - 0.1, z, r, o); }
+  plant(kind, x, y, z, r, o = {}) { // ce crește într-un ghiveci: bux tuns rotund, laur cu tulpină, tufă sau flori
+    if (kind === 'bux') this.bush(x, y + r * 1.0, z, r * 1.22, { ball: 1, n: 110, sy: 1, tint: [0.8, 0.95, 0.7], ...o });
+    else if (kind === 'laur') { const H = o.h || r * 2.6; this.tube([[x, y, z], [x + 0.03, y + H * 0.5, z - 0.02], [x, y + H, z]], r * 0.09, '#6d5a45', BARK, { n: 7 }); this.bush(x, y + H + r * 0.85, z, r * 1.3, { ball: 1, n: 120, sy: 1.02, tint: [0.85, 1, 0.75], ...o }); }
+    else if (kind === 'tufa') this.bush(x, y + r * 0.45, z, r * 1.5, { n: 54, ...o });
+    else this.flowers(x, z, r * 1.5, r * 1.5, y, o.n || 16, o.cs, kind, { ...o, round: 1 });
+  }
+  flowers(x, z, w, d, y, n, cs = ['#c8142c', '#e8b21c', '#f4f0ea', '#a63f9a', '#dd6a1c'], kind = 'muscata', o = {}) { // strat cu flori: frunze dese și flori deasupra lor
+    const F = o.far ? this.frzF : this.frz, k = o.k || 1, nl = Math.round((o.leaf ?? 6) * w * d / k + 5), P = (f = 1) => { let a, b; do { a = rnd(-0.5, 0.5); b = rnd(-0.5, 0.5); } while (o.round && a * a + b * b > 0.25); return this.xz(x + a * w * f, z + b * d * f); }, H = kind === 'panseluta' ? 0.24 : kind === 'lalea' ? 0.5 : 0.42;
+    for (let i = 0; i < nl; i++) { const [X, Z] = P(), a = rnd(0, 6.28), b = rnd(0.8, 1.2); F.card(i & 1 ? 'tufa' : 'tufa2', [X, y - 0.04, Z], [Math.cos(a) * 0.7, 1, Math.sin(a) * 0.7], H * k * rnd(1, 1.45), { tint: [0.95 * b, 1.15 * b, 0.8 * b], base: 0.3, sway: 0.2, ao: 0.95 }); }
+    const K = Array.isArray(kind) ? kind : [kind]; for (let i = 0; i < n; i++) { const [X, Z] = P(0.92); flower(F, rnd, X, y, Z, K[i % K.length], cs[Math.floor(rnd(0, cs.length))], k, o.h); }
+  }
   garland(a, b, n, sag, cs, o = {}) { // sfoară cu becuri sau stegulețe
     const P = []; for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]); } this.tube(P, 0.025, o.wire || '#2a2a30', METAL, { seg: 16, n: 3, far: o.far }); const ry = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), z = a[2] + (b[2] - a[2]) * t, c = cs[i % cs.length]; if (o.flags) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-0.42, 0, 0, 0.42, 0, 0, 0, -0.95, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); this.geo(g, x, y, z, c, 14, { ry, far: o.far }); } else this.geo(new T.IcosahedronGeometry(o.r || 0.13, o.r > 0.15 ? 1 : 0), x, y - 0.14, z, c, LIGHT, { far: o.far }); }
@@ -113,7 +129,7 @@ export class WorldBase {
   umbrella(x, z, y, r, c1, c2 = '#fff6ea') { const n = 8, P = [], C = [], N = [], v = (i, k) => { const a = i / n * 6.2832; return [Math.sin(a) * r * k, y - r * 0.36 * k * k, Math.cos(a) * r * k]; }; for (let i = 0; i < n; i++) { const c = hex(i & 1 ? c1 : c2); for (const [k0, k1] of [[0, 0.5], [0.5, 1]]) { const q = [v(i, k0), v(i, k1), v(i + 1, k1), v(i + 1, k0)]; for (const j of [0, 1, 2, 0, 2, 3]) { P.push(...q[j]); C.push(c.r, c.g, c.b); const l = Math.hypot(q[j][0], r * 1.2, q[j][2]); N.push(q[j][0] / l, r * 1.2 / l, q[j][2] / l); } } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); this.geo(g, x, 0, z, null, 14); this.bx(x, z, 0.12, 0.12, 0, y + 0.15, '#e9dfcf', WOOD + V); this.ball(x, y + 0.18, z, 0.12, c1, 0, { n: 6 }); this.perch(x, z, y - 0.05, 0.2, 0.2); }
   windowAt(x, y, z, w, h, o = {}) { // fereastră pe un perete cu fața spre +z
     const f = o.frame || '#f6efe2', S = { sharp: 1, far: o.far }; this.bx(x, z + 0.03, w, 0.05, y, h, o.lit || '#5d7d92', o.lit ? LIGHT : GLASS, S); for (const s of [-1, 1]) this.bx(x + s * (w / 2 + 0.06), z + 0.08, 0.2, 0.2, y - 0.1, h + 0.2, f, 0, S); this.bx(x, z + 0.08, w + 0.3, 0.2, y + h, 0.2, f, 0, S); this.bx(x, z + 0.14, w + 0.55, 0.32, y - 0.22, 0.17, f, STONE, S); this.bx(x, z + 0.07, 0.09, 0.1, y, h, f, 0, S); this.bx(x, z + 0.07, w, 0.1, y + h * 0.62, 0.09, f, 0, S);
-    if (o.shut) for (const s of [-1, 1]) { this.bx(x + s * (w * 0.75 + 0.2), z + 0.1, w * 0.5, 0.12, y - 0.05, h + 0.1, o.shut, 0, S); for (let i = 0; i < 5; i++) this.bx(x + s * (w * 0.75 + 0.2), z + 0.17, w * 0.38, 0.05, y + 0.18 + i * h / 5.4, 0.12, o.shut, WOOD, S); } if (o.box) { this.bx(x, z + 0.34, w + 0.3, 0.42, y - 0.52, 0.4, '#8a5a3a', WOOD, S); for (let i = 0; i < 5; i++) this.geo(new T.IcosahedronGeometry(0.2, 1), x - w / 2 + i * w / 4, y - 0.05 + (i & 1) * 0.08, z + 0.36, ['#ff5468', '#ff8fa0', '#5fae4f'][i % 3], LEAF, { far: o.far }); }
+    if (o.shut) for (const s of [-1, 1]) { this.bx(x + s * (w * 0.75 + 0.2), z + 0.1, w * 0.5, 0.12, y - 0.05, h + 0.1, o.shut, 0, S); for (let i = 0; i < 5; i++) this.bx(x + s * (w * 0.75 + 0.2), z + 0.17, w * 0.38, 0.05, y + 0.18 + i * h / 5.4, 0.12, o.shut, WOOD, S); } if (o.box) { this.bx(x, z + 0.34, w + 0.3, 0.42, y - 0.52, 0.4, '#8a5a3a', WOOD, S); this.flowers(x, z + 0.36, w, 0.34, y - 0.14, 7, ['#c8142c', '#d8486a', '#f2ede6'], 'muscata', { far: o.far, leaf: 12 }); }
   }
   roof(x, z, w, d, y, h, c, o = {}) { // acoperiș în două ape, coama pe axa x
     const W = w / 2 + (o.over ?? 0.5), D = d / 2 + 0.55, P = [], N = [], I = [], q = (a, b, e, f, n) => { const i = P.length / 3; P.push(...a, ...b, ...e, ...f); for (let k = 0; k < 4; k++) N.push(...n); I.push(i, i + 1, i + 2, i, i + 2, i + 3); }, l = Math.hypot(D, h), hp = o.hip || 0;

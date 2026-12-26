@@ -13,12 +13,12 @@ export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a*=.5;}return s;}`;
-const LAMP = 'uniform sampler2D uL;uniform float uLS;vec3 lampAt(vec3 p){return texture2D(uL,p.xz/uLS+.5).rgb*2.*exp(-max(p.y-2.,0.)*.2);}\n';
+export const LAMP = 'uniform sampler2D uL;uniform float uLS;vec3 lampAt(vec3 p){return texture2D(uL,p.xz/uLS+.5).rgb*2.*exp(-max(p.y-2.,0.)*.2);}\n';
 // Cât cer se vede dintr-un punct: 32 de felii orizontale (52 x 52 de unități, până la 12 înălțime), calculate dinainte pentru fiecare hartă.
 export const SKYVIS = `uniform sampler2D uAV;
 float aoS(vec2 q,float k){return textureLod(uAV,(q+vec2(mod(k,8.),floor(k*.125)))*vec2(.125,.25),0.).r;}
 float aoAt(vec3 p){vec2 q=clamp(p.xz/52.+.5,.006,.994);float h=sqrt(clamp(p.y/12.,0.,1.))*31.,a=floor(h);return mix(aoS(q,a),aoS(q,min(a+1.,31.)),h-a);}\n`;
-const OCC = 'reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=clamp(pow(saturate(dot(geometryNormal,geometryViewDir))+gAO,exp2(-16.*material.roughness-1.))-1.+gAO,0.,1.);';
+export const OCC = 'reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=clamp(pow(saturate(dot(geometryNormal,geometryViewDir))+gAO,exp2(-16.*material.roughness-1.))-1.+gAO,0.,1.);';
 export const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('shader: ' + a); return s.replace(a, b); };
 export const patch = (src, list) => list.reduce((s, [a, b]) => rep(s, `#include <${a}>`, b === null ? '' : b.replace('@', `#include <${a}>`)), src);
 export const use = (s, ...n) => { for (const k of n) s.uniforms[k] = U[k]; };
@@ -187,41 +187,7 @@ export function peopleMaterial(u) {
   return m;
 }
 
-// ---- frunziș și iarbă ----
-let leafT;
-function leafTex() {
-  if (leafT) return leafT; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.scale(2, 2);
-  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 58 - Math.sqrt(i / 46) * 54, v = 120 + i * 2.4 + (i * 37) % 40, L = 11 + (i * 13) % 7; g.save(); g.translate(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); g.rotate(a + Math.sin(i * 7) * 0.6); const q = g.createLinearGradient(0, -7, 0, 7); q.addColorStop(0, `rgb(${v * 0.78 | 0},${v * 0.8 | 0},${v * 0.72 | 0})`); q.addColorStop(0.49, `rgb(${v | 0},${v | 0},${v * 0.9 | 0})`); q.addColorStop(0.51, `rgb(${v * 0.84 | 0},${v * 0.86 | 0},${v * 0.76 | 0})`); q.addColorStop(1, `rgb(${v * 0.98 | 0},${v | 0},${v * 0.86 | 0})`); g.fillStyle = q; g.beginPath(); g.moveTo(-L, 0); g.bezierCurveTo(-L * 0.4, -L * 0.72, L * 0.5, -L * 0.5, L * 1.15, 0); g.bezierCurveTo(L * 0.5, L * 0.5, -L * 0.4, L * 0.72, -L, 0); g.fill(); g.restore(); }
-  leafT = new T.CanvasTexture(c); leafT.colorSpace = T.SRGBColorSpace; leafT.anisotropy = 4; return leafT;
-}
-const R1 = () => Math.random();
-export function foliage(blobs) { // blobs: {x,y,z,r,sy,color,n}
-  const N = blobs.reduce((s, b) => s + b.n, 0), geo = new T.PlaneGeometry(1, 1), nrm = new Float32Array(N * 3);
-  const mat = new T.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.5, side: T.DoubleSide, roughness: 0.75 });
-  mat.onBeforeCompile = s => {
-    use(s, 'uT', 'uL', 'uLS', 'uSnow'); s.vertexShader = patch(s.vertexShader, [['common', '@\nattribute vec3 aN;uniform float uT;varying vec3 vW;varying float vNy;'], ['defaultnormal_vertex', 'vec3 transformedNormal=normalize(normalMatrix*aN);'],
-      ['begin_vertex', '@\n{vec3 o=instanceMatrix[3].xyz;transformed.xy+=vec2(sin(uT*1.6+o.x+o.y*.7),cos(uT*1.3+o.z))*.05;vW=o;vNy=aN.y;}']]);
-    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vW;varying float vNy;uniform float uSnow;' + LAMP], ['normal_fragment_begin', 'float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'],
-      ['color_fragment', '@\ndiffuseColor.rgb*=.72+.28*clamp(vNy+.5,0.,1.);if(uSnow>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,1.),smoothstep(.35,.95,vNy)*uSnow*.92);'], ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*(lampAt(vW)*.7+.05);']]);
-  };
-  const m = new T.InstancedMesh(geo, mat, N), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(), c = new T.Color(); let i = 0;
-  for (const b of blobs) for (let k = 0; k < b.n; k++, i++) {
-    const y = 1 - 2 * (k + 0.5) / b.n, a = k * 2.39996, r = Math.sqrt(1 - y * y), nx = Math.cos(a) * r, nz = Math.sin(a) * r, j = 0.84 + R1() * 0.24;
-    p.set(b.x + nx * b.r * j, b.y + y * b.r * b.sy * j, b.z + nz * b.r * j); e.set(R1() * 6.3, R1() * 6.3, R1() * 6.3); const z = b.r * (0.5 + R1() * 0.28) * Math.min(1, 9 / Math.sqrt(b.n) * 0.95); m.setMatrixAt(i, M.compose(p, q.setFromEuler(e), s.set(z, z, z)));
-    nrm[i * 3] = nx; nrm[i * 3 + 1] = y + 0.35; nrm[i * 3 + 2] = nz; m.setColorAt(i, c.set(b.color).offsetHSL((R1() - 0.5) * 0.035, 0, 0).multiplyScalar(1.05 + R1() * 0.5 + y * 0.25));
-  }
-  geo.setAttribute('aN', new T.InstancedBufferAttribute(nrm, 3)); m.receiveShadow = true; m.frustumCulled = false; return m;
-}
-export function grass(points, color, tall = 1) {
-  const v = [], n = [], c = [], blade = (a, h, w, l) => { const s = Math.sin(a), k = Math.cos(a), x = s * 0.07, z = k * 0.07; v.push(x - k * w, 0, z + s * w, x + k * w, 0, z - s * w, x + s * l, h, z + k * l); for (let i = 0; i < 3; i++) n.push(0, 1, 0); c.push(0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 1.35, 1.35, 1.1); };
-  for (let i = 0; i < 6; i++) blade(i * 1.05, 0.75 + (i % 3) * 0.22, 0.045, 0.16 + (i & 1) * 0.12);
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.85 });
-  mat.onBeforeCompile = s => { use(s, 'uT', 'uL', 'uLS'); s.vertexShader = patch(s.vertexShader, [['common', '@\nuniform float uT;varying vec3 vW;'], ['begin_vertex', '@\n{vec3 o=instanceMatrix[3].xyz;transformed.xz+=position.y*vec2(sin(uT*2.+o.x*.9+o.z*.5),cos(uT*1.7+o.z))*.13;vW=o;}']]); s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vW;' + LAMP], ['normal_fragment_begin', 'float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'], ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*(lampAt(vW)+.04);']]); };
-  const m = new T.InstancedMesh(g, mat, points.length), M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), p = new T.Vector3(), s = new T.Vector3(), k = new T.Color();
-  points.forEach((o, i) => { const h = (0.17 + R1() * 0.2) * tall * (o.h || 1); m.setMatrixAt(i, M.compose(p.set(o.x, 0, o.z), q.setFromAxisAngle(up, R1() * 6.3), s.set(0.6 + R1() * 0.5, h, 0.6 + R1() * 0.5))); m.setColorAt(i, k.set(o.c || color).offsetHSL((R1() - 0.5) * 0.045, 0, (R1() - 0.5) * 0.08)); });
-  m.receiveShadow = true; m.frustumCulled = false; return m;
-}
+// ---- apă și vreme ----
 export function water(geo, color, o = {}) { // o: {k: mărimea valurilor, ring: raza cercurilor din fântână}
   const mat = new T.MeshStandardMaterial({ color, roughness: 0.08, metalness: 0.1, transparent: !o.solid, opacity: o.solid ? 1 : 0.92 });
   mat.onBeforeCompile = s => {

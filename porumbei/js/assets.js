@@ -45,6 +45,13 @@ export async function human(R, k) {
   x = { tex: { a: a.texture, b: b.texture }, make, free: () => { a.dispose(); b.dispose(); } }; live.set(key, x); await make(); return x.tex;
 }
 
+// Plantele: culoarea sus, decupajul jos. Aceeași poză pentru toate hărțile.
+const VRD = pass('void main(){gl_FragColor=vec4(texture2D(t,vec2(u.x,min(u.y*.5,.4996))).rgb,texture2D(t,vec2(u.x,.5+max(u.y*.5,.0004))).r);}');
+export async function plants(R) {
+  let x = live.get('verde'); if (x) return x.tex; const k = opt.half ? 0.5 : 1, a = target(2048 * k, 1024 * k, { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping }), make = async () => { const i = await picture('verde.webp'); if (i) feed(R, i, [[VRD, a]]); return !!i; };
+  x = { tex: a.texture, make, free: () => a.dispose() }; live.set('verde', x); if (!await make()) { live.delete('verde'); a.dispose(); return null; } return x.tex;
+}
+
 // ---- podele: [latura în unități, rugozitate a, b] ----
 const FL = { iarba: [6.2, 0.717, -0.077, 0.17], alee: [2.7, 0.559, 0.186, 0.235], dale: [7.2, 1.182, -0.901, 0.15], istria: [6, 0.155, -0.142, 0.4], peron: [8, 0.62, 0, 0.27], beton: [5, 0.636, -0.26, 0.19], terasa: [9, 1.252, -0.825, 0.26], asfalt: [4, 0.519, 0.486, 0.085], pavele: [4.6, 0.697, -0.482, 0.165], zapada: [7, 0.991, -0.21, 0.82] };
 const floors = {}; export const floorOf = k => floors[k];

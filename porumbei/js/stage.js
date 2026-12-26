@@ -4,7 +4,7 @@ import { World, NEED } from './maps.js';
 import { Post, Mirror3, U, clock } from './look.js';
 import { panorama, lightFrom } from './foto.js';
 import { need as people } from './oameni.js';
-import { photo, needFloors, materials, feathers, release, restore, opt, progress } from './assets.js';
+import { photo, needFloors, materials, feathers, plants, release, restore, opt, progress } from './assets.js';
 
 // d = densitatea de pixeli, px = câți pixeli cel mult, s = umbre, g = iarbă și vreme, near = până unde se văd porumbeii în detaliu
 export const TIERS = [{ d: 1, px: 9e5, s: 1024, g: 0.3, near: 5 }, { d: 1.5, px: 1.5e6, s: 1536, g: 0.6, near: 7 }, { d: 1.75, px: 2e6, s: 2048, g: 1, near: 9, post: 1 }, { d: 2, px: 3e6, s: 2048, g: 1, near: 12, post: 1, rich: 1 }];
@@ -19,7 +19,7 @@ export class Stage {
   // Fotografiile unei hărți: împrejurimile, umbrirea calculată dinainte, pavajele și materialele. on(0…1) spune cât a venit.
   need(id, on) {
     const R = this.R, W = NEED[id], flat = { full: true, o: { generateMipmaps: false, minFilter: T.LinearFilter, wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping } }; opt.half ||= this.q < 1; const n0 = progress.n, d0 = progress.d; progress.on = () => on?.((progress.d - d0) / Math.max(1, progress.n - n0));
-    return this.got[id] ||= Promise.all([panorama(R, id), photo(R, `ao/${id}-v.webp`, 1024, 512, flat), photo(R, `ao/${id}-g.webp`, 1024, 1024, flat), needFloors(R, W.f), materials(R, W.m), feathers(R), people(R, W.p)]).then(([pano, vol, jos]) => { this.pics[id] = { pano, vol, jos }; });
+    return this.got[id] ||= Promise.all([panorama(R, id), photo(R, `ao/${id}-v.webp`, 1024, 512, flat), photo(R, `ao/${id}-g.webp`, 1024, 1024, flat), needFloors(R, W.f), materials(R, W.m), plants(R), feathers(R), people(R, W.p)]).then(([pano, vol, jos, , , verde]) => { this.pics[id] = { pano, vol, jos, verde }; });
   }
   ready(id) { return !!this.pics[id]; }
   drop(id) { if (!this.pics[id]) return; delete this.pics[id]; delete this.got[id]; const N = NEED[this.world.id]; release([`pano/${id}.webp`, `ao/${id}-v.webp`, `ao/${id}-g.webp`, ...NEED[id].f.filter(k => !N.f.includes(k)).map(k => 'f-' + k), ...NEED[id].p.filter(k => !N.p.includes(k)).map(k => 'om-' + k)]); }
