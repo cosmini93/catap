@@ -121,12 +121,12 @@ Fiecare magazin are raftul **Classic**, cu pene, și raftul **Premium**, cu Robu
 
 | Magazin | Classic, în Feathers | Premium, în Robux |
 |---|---|---|
-| Hat Shop | Fedora (gratuită), Beret, Chef, Top Hat, Crown: 100–1500 | Funny: Flying Pizza, Toilet Paper Turban. Dangerous: Shark Bite, Flaming Skull: 49–199 |
-| Optics | Aviators, Monocle, 3D Glasses: 100–800 | Funny: Googly Eyes, Disco Shades. Dangerous: Laser Eyes, Cyber Visor: 49–149 |
-| Armory (aspectul armei) | Wooden, Water Pistol, Umbrella, Golden: 200–1200 | Funny: Banana Blaster, Rubber Chicken. Dangerous: Dragon Cannon, Plasma Beak: 79–299 |
-| Gadget Lab (aspectul gadgetului) | Tin Radar, Striped Smoke: 150–500 | Funny: Disco Radar, Confetti Firecracker. Dangerous: Dragon Smoke, Shark Decoy: 49–149 |
-| Egg-o-Matic | ouă cu porumbei obișnuiți: 150–1000 | porumbei anume, fără noroc: 49–299 |
-| Pene și gesturi | Snow White, Midnight, Moonwalk, Opera Coo: 150–2000 | Funny: Rainbow Glitter. Dangerous: Lava Feathers: 49–199 |
+| Hat Shop | Fedora (gratuită), Beret, Chef, Top Hat, Crown: 100–1500 | Funny: Flying Pizza, Toilet Paper Turban. Dangerous: Shark Bite, Flaming Skull: 15–75 |
+| Optics | Aviators, Monocle, 3D Glasses: 100–800 | Funny: Googly Eyes, Disco Shades. Dangerous: Laser Eyes, Cyber Visor: 10–59 |
+| Armory (aspectul armei) | Wooden, Water Pistol, Umbrella, Golden: 200–1200 | Funny: Banana Blaster, Rubber Chicken. Dangerous: Dragon Cannon, Plasma Beak: 25–89 |
+| Gadget Lab (aspectul gadgetului) | Tin Radar, Striped Smoke: 150–500 | Funny: Disco Radar, Confetti Firecracker. Dangerous: Dragon Smoke, Shark Decoy: 10–59 |
+| Egg-o-Matic | ouă cu porumbei obișnuiți: 150–1000 | porumbei anume, fără noroc: 19–89 |
+| Pene și gesturi | Snow White, Midnight, Moonwalk, Opera Coo: 150–2000 | Funny: Rainbow Glitter. Dangerous: Lava Feathers: 19–79 |
 
 - **Periculos la vedere, egal în rundă.** Un Dragon Cannon arată și sună altfel, dar trage exact ca pistolul simplu. Gadgeturile în sine se iau numai cu pene. Dacă Robux ar aduce victorii, ceilalți jucători ar pleca.
 - În lobby poți proba orice obiect 30 de secunde înainte să-l cumperi.
@@ -147,8 +147,8 @@ Fiecare magazin are raftul **Classic**, cu pene, și raftul **Premium**, cu Robu
 Șansele scriu pe tonomat. Un porumbel pe care îl ai deja îți dă înapoi o treime din preț.
 
 **Cu Robux, direct.** Vezi exact ce cumperi:
-- **Funny:** Toast Pigeon 49, Wind-Up Gus 79, Astro Coo 99.
-- **Dangerous:** Ninja 149, Captain Peck 199, Lava Drake 299.
+- **Funny:** Toast Pigeon 19, Wind-Up Gus 29, Astro Coo 39.
+- **Dangerous:** Ninja 49, Captain Peck 69, Lava Drake 89.
 
 Fiecare are un număr al lui, pe buton: Ninja dispare într-un nor, Lava Drake suflă foc (fără să lovească), Toast Pigeon sare din prăjitor.
 
@@ -174,7 +174,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 - Raftul Premium din fiecare magazin și porumbeii Funny și Dangerous. La lansare: câte două obiecte Premium de magazin, plus cei șase porumbei; restul vin pe rând.
 - **Supporter Statue:** donații cu mulțumire în lobby și locul în Top Supporters, fără avantaje.
 - Server privat pentru prieteni.
-- Prețurile sunt propuneri. Cumpărăturile se pot încerca în Roblox Studio fără Robux adevărați.
+- **Toate prețurile sunt între 10 și 90 Robux**, inclusiv donațiile (10, 25, 50, 90) și serverul privat. Cumpărăturile se pot încerca în Roblox Studio fără Robux adevărați.
 - Un obiect plătit trebuie să ajungă la jucător o singură dată și să rămână al lui, chiar dacă serverul cade în acel moment. De aceea salvarea vine odată cu magazinul, la pasul 1.
 
 ## 8. Alte idei adunate

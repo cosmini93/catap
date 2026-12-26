@@ -21,7 +21,7 @@ Read `PLAN.md` for what the game is and `TASKS.md` for what to do next. In-game 
 2. Nothing sent to a client may reveal who is an agent: no attributes, names, tags, distinct models or extra remotes.
 3. Robux buys looks only. Same damage, speed, size and sound range as the free item.
 4. Feathers are never sold for Robux. Nothing random is sold for Robux. Egg odds are shown on the machine.
-5. A paid item is granted exactly once, and the receipt is confirmed only after the save succeeds.
+5. Every Robux price is between 10 and 90. A paid item is granted exactly once, and the receipt is confirmed only after the save succeeds.
 6. Phones first: large buttons, small messages at the side, nothing in the middle of the screen.
 7. Rounds always end by themselves.
 8. No copied names, models, music or art. No free models that contain scripts.

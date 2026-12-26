@@ -30,6 +30,27 @@ Studio are o legătură oficială cu Claude Code și cu Codex, partea de program
 
 O singură regulă: **în Studio lucrează unul singur odată.** Codul și planurile pot merge în paralel.
 
+## Ce model și ce efort
+
+Regula: **pornești pe medium** și urci un singur nivel când o sarcină nu iese din prima sau când o greșeală costă scump. Efort mai mare înseamnă mai lent și mai mult din abonament, nu automat mai bun.
+
+| Sarcina | Claude Code | ChatGPT, în Codex |
+|---|---|---|
+| Obișnuită: ecrane, comenzi, obiecte, clădiri | Opus 5.6, medium | GPT-6.2 Sol, medium |
+| Grea: runda și boții; piața, porumbelul animat | Opus 5.6, high | GPT-6.3 Astra, medium |
+| Riscantă: salvare, Robux, trișat | Opus 5.6, high | GPT-6.3 Astra, high, ca verificator |
+| Măruntă: texte, prețuri, redenumiri | Sonnet 5.6, low sau medium | GPT-6.2 Sol, low |
+| Compară poza din Studio cu macheta | nu e nevoie | GPT-6.1 Terra, medium |
+| Blocaj după două încercări | Opus 5.6, xhigh | GPT-6.3 Astra, xhigh |
+
+- Fără `max`, `ultra`, `ultracode` și `persistent`: consumă mult și nu ajută la sarcini mici și clare.
+- În Claude Code: `/model opus`, apoi `/effort medium`. În Codex: `/model`, unde alegi și modelul, și efortul.
+- O conversație nouă la fiecare sarcină. Una lungă consumă mai mult și încurcă lucrurile.
+- La o sarcină grea ceri întâi planul, îl aprobi, apoi lași lucrul.
+- Coloana Level din `TASKS.md` spune ce efort cere fiecare sarcină.
+
+Modelele se schimbă des. Dacă unul nu apare la tine, îl iei pe cel recomandat din aceeași listă și păstrezi efortul.
+
 ## Pornirea
 
 1. Un proiect GitHub nou și privat, numai pentru joc.
