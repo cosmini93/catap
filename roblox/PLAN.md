@@ -7,7 +7,7 @@ Numerele sunt puncte de pornire, de reglat după primele runde jucate cu oameni.
 
 În lobby ești avatarul tău. La start devii porumbel, într-un stol în care majoritatea sunt porumbei adevărați, conduși de joc. Te porți ca ei, îi observi pe ceilalți și îi scoți pe agenții ascunși înainte să te găsească ei.
 
-Nume de lucru: **GuGu Agents** (de confirmat și de verificat dacă e liber). „GuGu Pigeon Agents” conține întreg numele jocului Pigeon Agents de pe Steam, deci riscă o reclamație și confuzie la căutare.
+Nume de lucru: **GuGu Agents** (de verificat dacă e liber). „GuGu Pigeon Agents” conține întreg numele jocului Pigeon Agents de pe Steam, deci riscă o reclamație și confuzie la căutare.
 
 ## 1. Lobby: „Pigeon Plaza”
 
@@ -22,6 +22,7 @@ Piață rotundă de oraș vechi, după-amiază caldă, culori vii. Totul stă pe
 - **Hat Shop, Optics:** în stânga. **Armory, Gadget Lab:** în dreapta. Fiecare are pe acoperiș obiectul uriaș pe care îl vinde.
 - **Pigeon School:** în stânga intrării, primul lucru lângă un jucător nou.
 - **Agents of the Day:** podium în dreapta intrării, cu avatarele primilor trei.
+- **Egg-o-Matic:** tonomatul de ouă, în spatele intrării, cu porumbeii Funny și Dangerous pe piedestale (punctul 7).
 - **Porumbei adevărați** peste tot: fug când alergi prin ei, vin când le arunci pâine.
 - Mai târziu: **Trophy Roof**, unde se ajunge sărind, și **Quest Board** cu misiunile zilei.
 
@@ -114,13 +115,46 @@ Moneda se numește **Feathers** și se câștigă jucând.
 
 O rundă obișnuită ar aduce 30–50.
 
-| Categorie | Exemple | Preț în Feathers |
+### Două serii în fiecare magazin
+
+Fiecare magazin are raftul **Classic**, cu pene, și raftul **Premium**, cu Robux. Ambele există de la prima versiune. Premium e raftul spectaculos: haios sau periculos la vedere, cu animații, sunete și efecte.
+
+| Magazin | Classic, în Feathers | Premium, în Robux |
 |---|---|---|
-| Pălării | Fedora (gratuită), Beret, Top Hat, Chef, Wizard, Crown | 100–1500 |
-| Ochelari | Aviators, Monocle, 3D Glasses, Night Goggles | 100–800 |
-| Aspect de armă | Banana, Water Pistol, Golden, Umbrella | 200–1200 |
-| Pene și inele | Snow White, Midnight, Rainbow | 300–2000 |
-| Gesturi și guguituri | Moonwalk, Opera Coo, Tiny Drum | 150–900 |
+| Hat Shop | Fedora (gratuită), Beret, Chef, Top Hat, Crown: 100–1500 | Funny: Flying Pizza, Toilet Paper Turban. Dangerous: Shark Bite, Flaming Skull: 49–199 |
+| Optics | Aviators, Monocle, 3D Glasses: 100–800 | Funny: Googly Eyes, Disco Shades. Dangerous: Laser Eyes, Cyber Visor: 49–149 |
+| Armory (aspectul armei) | Wooden, Water Pistol, Umbrella, Golden: 200–1200 | Funny: Banana Blaster, Rubber Chicken. Dangerous: Dragon Cannon, Plasma Beak: 79–299 |
+| Gadget Lab (aspectul gadgetului) | Tin Radar, Striped Smoke: 150–500 | Funny: Disco Radar, Confetti Firecracker. Dangerous: Dragon Smoke, Shark Decoy: 49–149 |
+| Egg-o-Matic | ouă cu porumbei obișnuiți: 150–1000 | porumbei anume, fără noroc: 49–299 |
+| Pene și gesturi | Snow White, Midnight, Moonwalk, Opera Coo: 150–2000 | Funny: Rainbow Glitter. Dangerous: Lava Feathers: 49–199 |
+
+- **Periculos la vedere, egal în rundă.** Un Dragon Cannon arată și sună altfel, dar trage exact ca pistolul simplu. Gadgeturile în sine se iau numai cu pene. Dacă Robux ar aduce victorii, ceilalți jucători ar pleca.
+- În lobby poți proba orice obiect 30 de secunde înainte să-l cumperi.
+- Mai târziu: un obiect Premium nou în fiecare săptămână și pachete.
+
+### Egg-o-Matic: porumbelul care te urmează
+
+![Egg-o-Matic](img/pets.jpg)
+
+**Cu pene, din tonomat.** Bagi pene, oul cade, se clatină și crapă în fața tuturor.
+
+| Ou | Preț | Șanse |
+|---|---|---|
+| Plain Egg | 150 | Dusty 40%, Ginger 30%, Freckles 20%, Snowy 10% |
+| Speckled Egg | 400 | Rosie 45%, Midnight 35%, Chef Coo 15%, Mini Fedora 5% |
+| Golden Egg | 1000 | Marble 50%, Royal 35%, Rainbow 14%, Golden Gugu 1% |
+
+Șansele scriu pe tonomat. Un porumbel pe care îl ai deja îți dă înapoi o treime din preț.
+
+**Cu Robux, direct.** Vezi exact ce cumperi:
+- **Funny:** Toast Pigeon 49, Wind-Up Gus 79, Astro Coo 99.
+- **Dangerous:** Ninja 149, Captain Peck 199, Lava Drake 299.
+
+Fiecare are un număr al lui, pe buton: Ninja dispare într-un nor, Lava Drake suflă foc (fără să lovească), Toast Pigeon sare din prăjitor.
+
+Porumbelul te urmează în lobby și îți ține companie când ești fantomă. În rundă așteaptă acasă, altfel te-ar da de gol.
+
+**De ce ouăle cu noroc sunt numai pe pene:** Roblox are reguli stricte pentru lucruri la întâmplare plătite cu Robux, inclusiv prin monede cumpărate cu Robux, și le blochează pentru o parte din jucători. De aceea **penele nu se vând pe Robux**.
 
 **Gadgeturi**, cel mult două pe rundă:
 
@@ -136,11 +170,12 @@ O rundă obișnuită ar aduce 30–50.
 
 Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le vezi doar tu**; ceilalți le văd în lobby, la demascare, în reluare și pe podiumul câștigătorilor.
 
-### Robux, abia după ce jocul e distractiv
-- Se vând doar lucruri de aspect, la preț direct. Niciun avantaj în rundă.
-- Fără cutii cu noroc: Roblox cere afișarea șanselor și le interzice pentru o parte din jucători.
+### Robux, de la început
+- Raftul Premium din fiecare magazin și porumbeii Funny și Dangerous. La lansare: câte două obiecte Premium de magazin, plus cei șase porumbei; restul vin pe rând.
 - **Supporter Statue:** donații cu mulțumire în lobby și locul în Top Supporters, fără avantaje.
 - Server privat pentru prieteni.
+- Prețurile sunt propuneri. Cumpărăturile se pot încerca în Roblox Studio fără Robux adevărați.
+- Un obiect plătit trebuie să ajungă la jucător o singură dată și să rămână al lui, chiar dacă serverul cade în acel moment. De aceea salvarea vine odată cu magazinul, la pasul 1.
 
 ## 8. Alte idei adunate
 
@@ -154,7 +189,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 - **Transformarea:** un nor de pene la intrarea în portal, din avatar în porumbel, iar la demascare invers.
 - **Entrance of the winner:** câștigătorul se întoarce în lobby purtat de stol, cu numele lui deasupra pieței.
 - **Coo button:** în lobby poți gugui; dacă guguie zece jucători deodată, tot stolul își ia zborul.
-- **Pet pigeon:** un porumbel al tău care te urmează în lobby și poartă pălăria ta veche.
+- **Pet pigeon:** porumbelul tău din Egg-o-Matic poate purta o pălărie de-a ta.
 - **Hidden crumbs:** cinci firimituri ascunse în lobby în fiecare zi, câteva Feathers.
 - **Group photo** înainte de start, cu toți cei din portal.
 - Titlu amuzant la final: „Shot 4 innocent pigeons”, „Ate for 90 seconds”.
@@ -171,6 +206,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 
 ## 9. Cum se construiește
 
+- **Echipa:** Claude, ChatGPT și tu; cine ce face scrie în `TEAM.md`.
 - **Limbaj:** Luau, ținut ca fișiere aici și trimis în Roblox Studio cu Rojo.
 - **Locuri:** Plaza și Match, în același joc. Match încarcă harta votată.
 - **Serverul decide tot:** mișcare, focuri, suspiciune, pene, cumpărături.
@@ -186,11 +222,13 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 
 | Pas | Ce iese | Când e gata |
 |---|---|---|
-| 1 | Plaza simplă, portalul Solo, harta Park, modul Agents cu boți | o rundă întreagă merge pe telefon |
-| 2 | Duo, Squad, Big Flock, votul, servere separate | șase oameni joacă trei runde la rând |
-| 3 | Pigeon School, Feathers, magazine, salvare | cumpărăturile rămân după ieșire |
-| 4 | Modul Spies, încă două hărți, clasamente | votul are ce alege |
-| 5 | Misiuni zilnice, sezoane, apoi Robux și Supporters | oamenii revin a doua zi |
+| 1A | Harta Park, o rundă Agents cu boți, comenzi de telefon | o rundă întreagă merge pe telefon |
+| 1B | Plaza, portalul Solo, salvarea penelor | intri, joci, te întorci cu penele câștigate |
+| 1C | Magazinele cu Classic și Premium, Egg-o-Matic, porumbelul care te urmează | un obiect cumpărat de probă rămâne după ieșire |
+| 2 | Duo, Squad, Big Flock, votul, fantomele, servere separate | șase oameni joacă trei runde la rând |
+| 3 | Pigeon School, premii și clasamente, podiumul | numele corecte apar pe panouri |
+| 4 | Modul Spies și încă două hărți | votul are ce alege |
+| 5 | Misiuni zilnice, firimituri, sezoane, obiecte noi | oamenii revin a doua zi |
 
 Pasul 1 răspunde la singura întrebare care contează la început: e distractiv să te prefaci că ești porumbel?
 
