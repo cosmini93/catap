@@ -1,6 +1,7 @@
 // Scena: randare, lumini, umbre, reflexii și trepte de calitate.
 import * as T from '../vendor/three.module.min.js';
 import { World, NEED } from './maps.js';
+import { opt as fauna } from './fiare.js';
 import { Post, Mirror3, U, clock } from './look.js';
 import { panorama, lightFrom } from './foto.js';
 import { need as people } from './oameni.js';
@@ -24,7 +25,7 @@ export class Stage {
   ready(id) { return !!this.pics[id]; }
   drop(id) { if (!this.pics[id]) return; delete this.pics[id]; delete this.got[id]; const N = NEED[this.world.id]; release([`pano/${id}.webp`, `ao/${id}-v.webp`, `ao/${id}-g.webp`, ...NEED[id].f.filter(k => !N.f.includes(k)).map(k => 'f-' + k), ...NEED[id].p.filter(k => !N.p.includes(k)).map(k => 'om-' + k)]); }
   size() { const w = innerWidth, h = innerHeight, t = this.t; this.dpr = Math.min(devicePixelRatio || 1, t.d, Math.sqrt(t.px / (w * h || 1))); this.R.setPixelRatio(this.dpr); this.R.setSize(w, h, false); if (t.post) this.post.size(w * this.dpr, h * this.dpr); if (t.rich) this.mir.size(w * this.dpr, h * this.dpr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  quality(v) { this.q = Math.max(0, Math.min(3, v)); if (this.q > 1 && !this.post.ok) this.q = 1; const t = this.t = TIERS[this.q], S = this.sun.shadow; if (S.mapSize.x !== t.s) { S.mapSize.set(t.s, t.s); S.map?.dispose(); S.map = null; } this.post.rich = !!t.rich; this.world?.detail(t.g); this.size(); return this.q; }
+  quality(v) { this.q = Math.max(0, Math.min(3, v)); if (this.q > 1 && !this.post.ok) this.q = 1; const t = this.t = TIERS[this.q], S = this.sun.shadow; if (S.mapSize.x !== t.s) { S.mapSize.set(t.s, t.s); S.map?.dispose(); S.map = null; } this.post.rich = !!t.rich; fauna.fur = [0, 3, 5, 7][this.q]; this.world?.detail(t.g); this.size(); return this.q; }
   env() { this.envRT?.dispose(); this.envRT = lightFrom(this.R, this.world.photo); this.scene.environment = this.envRT.texture; }
   load(id) { // pozele trebuie să fie deja aduse, vezi need()
     if (this.world?.id === id) return this.world; const old = this.world; if (old) { this.scene.remove(old.group); old.dispose(); }

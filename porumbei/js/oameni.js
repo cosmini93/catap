@@ -8,7 +8,7 @@ const PAR = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18,
 
 function decode(o) {
   const s = atob(o.d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); let at = 0; const take = (C, n) => { const a = new C(u.buffer, at, n); at += n * C.BYTES_PER_ELEMENT; return a; }, n = o.n, g = new T.BufferGeometry();
-  g.setAttribute('position', new T.BufferAttribute(take(Uint16Array, n * 3), 3, true)); g.setAttribute('uv', new T.BufferAttribute(take(Uint16Array, n * 2), 2, true)); g.setAttribute('aB', new T.Float32BufferAttribute(Float32Array.from(take(Uint16Array, n)), 1)); g.setAttribute('aWt', new T.BufferAttribute(take(Uint8Array, n * 2), 2, true)); g.setAttribute('aN', new T.BufferAttribute(take(Int8Array, n * 2), 2, true)); g.setAttribute('aM', new T.BufferAttribute(take(Uint8Array, n * 2), 2)); g.setIndex(new T.BufferAttribute(take(Uint16Array, o.t * 3), 1));
+  g.setAttribute('position', new T.BufferAttribute(take(Uint16Array, n * 3), 3, true)); g.setAttribute('uv', new T.BufferAttribute(take(Uint16Array, n * 2), 2, true)); g.setAttribute('aB', new T.Float32BufferAttribute(Float32Array.from(take(Uint16Array, n)), 1)); g.setAttribute('aWt', new T.BufferAttribute(take(Uint8Array, n * 2), 2, true)); g.setAttribute('aN', new T.BufferAttribute(take(Int8Array, n * 2), 2, true)); g.setAttribute('aM', new T.BufferAttribute(take(Uint8Array, n * 2), 2)); g.setIndex(new T.BufferAttribute(take(Uint16Array, o.t * 3), 1)); if (o.f) g.setAttribute('aF', new T.BufferAttribute(take(Int8Array, n * 2), 2, true));
   g.boundingSphere = new T.Sphere(new T.Vector3(), 1e4);
   // cât de jos ajunge șezutul: după el se potrivește omul cu banca
   const P = g.attributes.position.array; let low = 9; for (let i = 0; i < n; i++) { const x = P[i * 3] / 65535 * o.sz[0] + o.lo[0], y = P[i * 3 + 1] / 65535 * o.sz[1] + o.lo[1], z = P[i * 3 + 2] / 65535 * o.sz[2] + o.lo[2]; if (Math.abs(x) < 0.5 && z < 0.25 && z > -0.5 && y > 0.6) low = Math.min(low, y); } o.low = low; return g;
@@ -48,14 +48,15 @@ const q2 = new T.Quaternion(), ax = new T.Vector3();
 // Toți oamenii unei hărți împart o textură cu matricile oaselor: un rând pentru fiecare om, trei puncte pentru fiecare os.
 export class People {
   constructor(max = 12) { this.data = new Float32Array(64 * max * 4); this.tex = new T.DataTexture(this.data, 64, max, T.RGBAFormat, T.FloatType); this.tex.needsUpdate = true; this.max = max; this.n = 0; this.list = []; this.group = new T.Group(); }
-  add(kind) {
+  add(kind, fur = 0) { // fur = câte straturi de fire are blana
     const m = models[kind]; if (!m?.geo || this.n >= this.max) return null; const row = this.n++, u = { uJ: { value: this.tex }, uRow: { value: row }, uLo: { value: new T.Vector3(...m.lo) }, uSz: { value: new T.Vector3(...m.sz) }, uC: { value: m.tex?.a || null }, uN: { value: m.tex?.b || null }, uK: { value: m.k } };
-    const o = new T.Mesh(m.geo, peopleMaterial(u)); o.customDepthMaterial = peopleDepth(u); o.castShadow = o.receiveShadow = true; this.group.add(o); o.boundingSphere = new T.Sphere(new T.Vector3(), 4); const p = { row, m, mesh: o, rot: new Float32Array(NB * 3), seed: (row * 2.399 + 1.3) % 6.28, dx: 0, dy: 0, tw: 0, seat: 0 }; this.list.push(p); return p;
+    const o = new T.Mesh(m.geo, peopleMaterial(u, m.f && fur ? 1 : 0)); if (m.f && fur) { const g = new T.InstancedBufferGeometry(); for (const k in m.geo.attributes) g.setAttribute(k, m.geo.attributes[k]); g.setIndex(m.geo.index); g.setAttribute('aL', new T.InstancedBufferAttribute(new Float32Array(8), 1)); g.boundingSphere = m.geo.boundingSphere; const h = new T.Mesh(g, peopleMaterial(u, 2)); h.receiveShadow = true; h.frustumCulled = false; o.add(h); o.userData.fur = h; this.fur(o, fur); } o.customDepthMaterial = peopleDepth(u); o.castShadow = o.receiveShadow = true; this.group.add(o); o.boundingSphere = new T.Sphere(new T.Vector3(), 4); const p = { row, m, mesh: o, rot: new Float32Array(NB * 3), seed: (row * 2.399 + 1.3) % 6.28, dx: 0, dy: 0, tw: 0, seat: 0 }; this.list.push(p); return p;
   }
+  fur(o, n) { const h = o.userData.fur; if (!h || h.userData.n === n) return; h.userData.n = n; h.visible = n > 0; const g = h.geometry, L = g.attributes.aL; for (let i = 0; i < 8; i++) L.array[i] = (i + 1) / (n + 0.5); L.needsUpdate = true; g.instanceCount = n; }
   // rot = trei unghiuri pentru fiecare os, față de poziția de repaus; (x, y, z, yaw, s) = locul omului
   put(p, x, y, z, yaw, s = 1, roll = 0, feet = false) {
-    const J = p.m.J, r = p.rot, d = this.data; let off = p.row * 256;
-    for (let b = 0; b < NB; b++) { const a = PAR[b]; q.setFromEuler(e.set(r[b * 3], r[b * 3 + 1], r[b * 3 + 2], 'YXZ')); if (p.tw && (b === 11 || b === 12)) q.multiply(q2.setFromAxisAngle(ax.set(J[12][0] - J[11][0], J[12][1] - J[11][1], J[12][2] - J[11][2]).normalize(), p.tw * (b === 11 ? 0.45 : 0.55))); if (a < 0) { G[b].copy(q); X[b].set(J[b][0] + p.dx, J[b][1] + p.dy, J[b][2]); } else { G[b].copy(G[a]).multiply(q); X[b].set(J[b][0] - J[a][0], J[b][1] - J[a][1], J[b][2] - J[a][2]).applyQuaternion(G[a]).add(X[a]); } }
+    const J = p.m.J, r = p.rot, d = this.data, K = p.m.P || PAR; let off = p.row * 256;
+    for (let b = 0; b < NB; b++) { const a = K[b]; q.setFromEuler(e.set(r[b * 3], r[b * 3 + 1], r[b * 3 + 2], 'YXZ')); if (p.tw && (b === 11 || b === 12)) q.multiply(q2.setFromAxisAngle(ax.set(J[12][0] - J[11][0], J[12][1] - J[11][1], J[12][2] - J[11][2]).normalize(), p.tw * (b === 11 ? 0.45 : 0.55))); if (a < 0) { G[b].copy(q); X[b].set(J[b][0] + p.dx, J[b][1] + p.dy, J[b][2]); } else { G[b].copy(G[a]).multiply(q); X[b].set(J[b][0] - J[a][0], J[b][1] - J[a][1], J[b][2] - J[a][2]).applyQuaternion(G[a]).add(X[a]); } }
     let low = 0; if (feet) { low = 1e9; for (const [f, t] of [[15, 16], [19, 20]]) { const h = J[f][1]; for (const [dy, dz] of [[-h, -h * 0.62], [-h, J[t][2] - J[f][2]]]) { v.set(0, dy, dz).applyQuaternion(G[f]); low = Math.min(low, X[f].y + v.y); } v.set(0, -J[t][1], h * 0.7).applyQuaternion(G[t]); low = Math.min(low, X[t].y + v.y); } }
     const c = Math.cos(yaw) * s, n = Math.sin(yaw) * s, O = p.mesh.boundingSphere; O.center.set(x, y + 3 * s, z); O.radius = 3.9 * s;
     for (let b = 0; b < NB; b++) { m4.compose(X[b], G[b], one); const t = m4.elements, j = J[b], tx = t[12] - (t[0] * j[0] + t[4] * j[1] + t[8] * j[2]), ty = t[13] - (t[1] * j[0] + t[5] * j[1] + t[9] * j[2]) - low, tz = t[14] - (t[2] * j[0] + t[6] * j[1] + t[10] * j[2]);
@@ -71,5 +72,5 @@ export class People {
       this.put(p, a.x, a.y, a.z, a.ry, s, 0, true);
     }; a.update(0, 0.016); return a;
   }
-  dispose() { this.tex.dispose(); for (const p of this.list) { p.mesh.material.dispose(); p.mesh.customDepthMaterial.dispose(); } this.list = []; }
+  dispose() { this.tex.dispose(); for (const p of this.list) { const h = p.mesh.userData.fur; if (h) { h.geometry.dispose(); h.material.dispose(); } p.mesh.material.dispose(); p.mesh.customDepthMaterial.dispose(); } this.list = []; }
 }

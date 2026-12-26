@@ -3,6 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 import { merge, sculpt, hex, mix, paint } from './geo.js';
 import { U, rep } from './look.js';
 import { People } from './oameni.js';
+import { cat } from './fiare.js';
 
 const MAXJ = 160, m1 = new T.Matrix4(), e1 = new T.Euler(), q1 = new T.Quaternion(), p1 = new T.Vector3(), s1 = new T.Vector3();
 const mat = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(p1.set(x, y, z), q1.setFromEuler(e1.set(rx, ry, rz, 'YXZ')), s1.set(s, s, s));
@@ -11,13 +12,6 @@ const bead = (x, y, z, r, c, sx = 1, sy = 1, sz = 1, rz = 0, n = 8) => { const g
 const memo = {}, keep = (k, f) => memo[k] ||= f();
 
 // ---- animale ----
-const catGeo = () => keep('cat', () => {
-  const a = hex('#dd8a3e'), d = hex('#a8541f'), w = hex('#fff2e0'), f = (x, y, z) => y < 0.62 && Math.abs(x) < 0.2 ? w : Math.sin(z * 13 + Math.abs(x) * 5) > 0.45 && y > 0.75 ? d : a, tl = (x, y, z) => Math.sin(z * 15) > 0.3 ? d : a;
-  return { body: sculpt([{ a: [0, 0.98, 0.55], b: [0, 0.95, -0.6], r: 0.33, q: 0.36, c: f, k: 0.15 }, { p: [0, 1.0, 0.62], r: [0.31, 0.36, 0.3], c: f, k: 0.15 }, { p: [0, 0.98, -0.62], r: [0.35, 0.38, 0.34], c: f, k: 0.15 }], 0.1),
-    head: merge([sculpt([{ p: [0, 0.12, 0.16], r: [0.34, 0.3, 0.3], c: (x, y, z) => Math.abs(x) < 0.12 && z > 0.3 && y < 0.18 ? w : Math.sin(x * 26) > 0.5 && y > 0.22 ? d : a, k: 0.06 }, { p: [0.1, 0.03, 0.4], r: [0.11, 0.09, 0.1], m: 1, c: w, k: 0.04 }, { p: [0, 0.1, 0.47], r: [0.045, 0.035, 0.04], c: '#e0747a', k: 0.015 }, { a: [0.2, 0.32, 0.12], b: [0.27, 0.56, 0.08], r: 0.12, q: 0.02, m: 1, c: a, k: 0.05 }], 0.052), ...[-1, 1].flatMap(k => [bead(k * 0.145, 0.19, 0.395, 0.058, '#c6d84e', 1, 1.1, 0.7, 0, 10), bead(k * 0.148, 0.19, 0.427, 0.042, '#0c0b0a', 0.42, 1.15, 0.4), bead(k * 0.13, 0.215, 0.44, 0.011, '#ffffff'), ...[0, 1, 2].map(i => { const g = new T.CylinderGeometry(0.004, 0.004, 0.34, 3); g.rotateZ(Math.PI / 2 + k * (i - 1) * 0.2); g.translate(k * 0.3, 0.05 + (i - 1) * -0.035, 0.42); return paint(g, '#ffffff'); })])]),
-    leg: sculpt([{ a: [0, 0.05, 0], b: [0, -0.45, 0.02], r: 0.15, q: 0.1, c: a, k: 0.06 }, { a: [0, -0.45, 0.02], b: [0, -0.78, 0.0], r: 0.1, q: 0.085, c: a, k: 0.05 }, { p: [0, -0.82, 0.07], r: [0.1, 0.07, 0.14], c: w, k: 0.04 }], 0.07),
-    tail: sculpt([{ a: [0, 0, 0], b: [0, 0.1, -0.55], r: 0.1, q: 0.09, c: tl, k: 0.05 }], 0.06), tail2: sculpt([{ a: [0, 0, 0], b: [0, 0.16, -0.5], r: 0.09, q: 0.055, c: tl, k: 0.05 }], 0.06) };
-});
 // pene desenate pe o plasă fină, cu altă culoare pe dedesubt: f(u, v) = locul, col(u, v, sus) = culoarea
 function plume(parts) {
   const P = [], C = [], N = [], I = []; for (const { nu, nv, f, col } of parts) for (const s of [1, -1]) { const o = P.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, p = f(u, v), c = col(u, v, s > 0); P.push(p[0], p[1] + s * 0.004, p[2]); C.push(c.r, c.g, c.b); const z = (0.5 - v) * 0.7, l = Math.hypot(1, z); N.push(0, s / l, z / l); } for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = o + i * (nv + 1) + j, a = q, b = q + 1, c = q + nv + 1, d = c + 1, A = [P[b * 3] - P[a * 3], P[b * 3 + 2] - P[a * 3 + 2]], B = [P[c * 3] - P[a * 3], P[c * 3 + 2] - P[a * 3 + 2]], up = A[1] * B[0] - A[0] * B[1] > 0; if (up === s > 0) I.push(a, b, c, b, d, c); else I.push(a, c, b, b, c, d); } }
@@ -55,11 +49,7 @@ export class Life {
   bird(kind, path) { // uliu, pescăruș sau vrabie; path(t, dt, stare) întoarce {x,y,z,ry,roll,pitch,flap,s} sau null = ascuns
     const g = { hawk: hawkGeo, gull: gullGeo, sparrow: sparrowGeo }[kind](), J = [this.joint(g.body), this.joint(g.wl), this.joint(g.wr)], H = new T.Matrix4().makeScale(0, 0, 0), a = { update: (t, dt) => { const s = path(t, dt, a); if (!s) { for (const j of J) this.set(j, H); return; } const r = mat(s.x, s.y, s.z, s.pitch || 0, s.ry, s.roll || 0, s.s || 1), f = s.flap || 0; this.set(J[0], r); this.set(J[1], m1.multiplyMatrices(r, mat(kind === 'sparrow' ? -0.12 : -0.2, 0.06, kind === 'sparrow' ? 0.08 : 0.2, 0, 0, -f))); this.set(J[2], m1.multiplyMatrices(r, mat(kind === 'sparrow' ? 0.12 : 0.2, 0.06, kind === 'sparrow' ? 0.08 : 0.2, 0, 0, f))); } }; this.acts.push(a); return a;
   }
-  cat(get) { // get() întoarce {x,z,yaw,step,speed,crouch} sau null
-    const g = catGeo(), J = { body: this.joint(g.body), head: this.joint(g.head), t1: this.joint(g.tail), t2: this.joint(g.tail2), l: [0, 1, 2, 3].map(() => this.joint(g.leg)) }, H = new T.Matrix4().makeScale(0, 0, 0), all = [J.body, J.head, J.t1, J.t2, ...J.l];
-    this.acts.push({ update: t => { const c = get(); if (!c) { for (const j of all) this.set(j, H); return; } const k = c.crouch || 0, r = mat(c.x, (c.y || 0) - k * 0.3 + Math.abs(Math.sin(c.step)) * 0.04, c.z, c.pitch || 0, c.yaw, 0); this.set(J.body, r); this.set(J.head, m1.multiplyMatrices(r, mat(0, 1.2 - k * 0.14, 0.82 + k * 0.1, 0.05, Math.sin(t * 1.1) * 0.25 * (1 - k)))); const b = mat(0, 1.12, -0.9, -0.7 + k * 0.6 + Math.sin(t * 2) * 0.12, Math.sin(t * 1.7) * 0.4, 0); b.premultiply(r); this.set(J.t1, b); this.set(J.t2, m1.multiplyMatrices(b, mat(0, 0.1, -0.52, -0.5 + Math.sin(t * 2.3) * 0.2, Math.sin(t * 1.7 - 0.8) * 0.5, 0)));
-      J.l.forEach((j, i) => { const f = i < 2, s = i & 1 ? 1 : -1, ph = c.step + (f ? 0 : Math.PI * 0.75) + (s > 0 ? Math.PI : 0); this.set(j, m1.multiplyMatrices(r, mat(s * 0.19, 0.9, f ? 0.6 : -0.62, Math.sin(ph) * Math.min(0.75, 0.2 + (c.speed || 0) * 0.14) * (c.speed > 0.1 ? 1 : 0) - (k ? (f ? 0.5 : -0.4) * k : 0), 0, 0))); }); } });
-  }
+  cat(get) { this.acts.push(cat(this.people, get)); }
   update(t, dt) { for (const a of this.acts) a.update(t, dt); if (this.tex) this.tex.needsUpdate = true; }
   dispose() { this.people.dispose(); this.tex?.dispose(); this.mesh?.geometry.dispose(); this.mesh?.material.dispose(); this.mesh?.customDepthMaterial.dispose(); }
 }

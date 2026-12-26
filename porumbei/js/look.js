@@ -168,21 +168,31 @@ mat4 os(float b){int c=int(b+.5)*3,r=int(uRow+.5);vec4 x=texelFetch(uJ,ivec2(c,r
 mat4 oase(){float a=mod(aB,32.),b=mod(floor(aB/32.),32.),c=floor(aB/1024.);return os(a)*aWt.x+os(b)*aWt.y+os(c)*max(0.,1.-aWt.x-aWt.y);}
 vec3 dez(vec2 e){vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);return normalize(n);}\n`;
 export function peopleDepth(u) { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); m.customProgramCacheKey = () => 'omD'; m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = patch(s.vertexShader, [['common', '@\n' + MAN_V], ['begin_vertex', 'vec3 transformed=(oase()*vec4(position*uSz+uLo,1.)).xyz;']]); }; return m; }
-export function peopleMaterial(u) {
-  const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.8, metalness: 0 }); m.customProgramCacheKey = () => 'om';
+export function peopleMaterial(u, fur = 0) { // fur: 1 = pielea de sub blană, 2 = straturile de fire (aL = cât de sus e stratul)
+  const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.8, metalness: 0, alphaToCoverage: fur === 2 }); m.customProgramCacheKey = () => 'om' + fur; m.defines.BLANA = fur;
   m.onBeforeCompile = s => {
     use(s, 'uL', 'uLS', 'uWet', 'uSnow', 'uAV', 'uA', 'uB', 'uS'); Object.assign(s.uniforms, u);
-    s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vW;varying vec2 vU;varying float vAO;flat varying int vK;' + MAN_V], ['beginnormal_vertex', 'mat4 om=oase();vec3 objectNormal=mat3(om)*dez(aN);'], ['begin_vertex', 'vec3 transformed=(om*vec4(position*uSz+uLo,1.)).xyz;vW=transformed;vU=uv;vAO=aM.x/255.;vK=int(aM.y+.5);']]);
-    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vW;varying vec2 vU;varying float vAO;flat varying int vK;uniform sampler2D uC,uN;uniform mediump sampler2DArray uA,uB;uniform float uWet,uSnow,uK;float gR,gAO,gF;vec2 gH;' + LAMP + NOISE + SKYVIS],
+    s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vW;varying vec2 vU;varying float vAO;flat varying int vK;' + MAN_V + (fur ? 'uniform sampler2D uC;' : '') + (fur === 2 ? 'attribute float aL;attribute vec2 aF;varying float vL;' : '')], ['beginnormal_vertex', 'mat4 om=oase();vec3 objectNormal=mat3(om)*dez(aN);'],
+      ['begin_vertex', `vec3 op=position*uSz+uLo;${fur ? 'float fh=.105*max(textureLod(uC,uv,2.).a-.32,0.)*step(aM.y,5.5);op+=' + (fur === 2 ? '(dez(aN)*(aL*.75-.45)+dez(aF)*aL*aL*1.15)*fh;vL=aL;' : 'dez(aN)*-.45*fh;') : ''}vec3 transformed=(om*vec4(op,1.)).xyz;vW=transformed;vU=uv;vAO=aM.x/255.;vK=int(aM.y+.5);`]]);
+    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vW;varying vec2 vU;varying float vAO;flat varying int vK;uniform sampler2D uC,uN;uniform mediump sampler2DArray uA,uB;uniform float uWet,uSnow,uK;float gR,gAO,gF;vec2 gH;' + (fur === 2 ? 'varying float vL;' : '') + LAMP + NOISE + SKYVIS],
       ['color_fragment', `{vec4 t=texture2D(uC,vU);if(vK==3){float a=t.a;if(a<.42)discard;}vec3 c=t.rgb*t.rgb*(.32+.68*t.rgb)*1.02;gH=texture2D(uN,vU).rg*2.-1.;gF=0.;gAO=mix(.3,1.,vAO)*vAO+.06;
         if(vK==1){vec3 q=vec3(vU*uK/.55,14.);vec4 w=texture(uA,q);gH+=(texture(uB,q).rg*2.-1.)*.55;c*=.55+.9*w.g*w.g;gR=.86;gF=.55;}
-        else if(vK==0){gR=.5;}else if(vK==2){gR=clamp(.62-.3*dot(c,vec3(.6)),.3,.62);}else if(vK==3){gR=.52;gF=.15;}else{gR=.06;}
+        else if(vK==0){gR=.5;}else if(vK==2){gR=clamp(.62-.3*dot(c,vec3(.6)),.3,.62);}else if(vK==3){gR=.52;gF=.15;}
+        else if(vK==5){float a=t.a;gR=a<.13?.07:a<.33?.38:.82;gF=a<.33?0.:.3;gAO=mix(.42,1.,vAO);if(a<.13)c=min(c*vec3(2.3,2.2,1.25),vec3(.75));
+          #if BLANA==1
+          if(a>.33)c*=mix(1.,.74,smoothstep(.35,.8,a));
+          #elif BLANA==2
+          if(a<.33)discard;vec2 g=vU*310.,k=floor(g);vec3 r=fract(sin(vec3(dot(k,vec2(127.1,311.7)),dot(k,vec2(269.5,183.3)),dot(k,vec2(419.2,371.9))))*43758.5);float h=.35+.65*r.x,d=length(g-k-.5-(r.yz-.5)*.45),w=.62*(1.-vL/h),f=max(fwidth(g.x),fwidth(g.y));
+          float cv=mix(smoothstep(w+.08+f*.5,w-.08-f*.5,d),.8*pow(1.-vL,1.6),smoothstep(.55,1.3,f));if(cv<.06)discard;diffuseColor.a=cv;c*=(.76+.42*vL)*(.84+.32*r.y);
+          #endif
+        }else if(vK==6){c=vec3(.62,.6,.57);gR=.45;gH=vec2(0.);}else{gR=.06;}
         diffuseColor.rgb=c;gAO*=aoAt(vW+vec3(0.,.15,0.));if(uWet>0.){diffuseColor.rgb*=1.-.3*uWet;gR*=1.-.4*uWet;}}`],
       ['roughnessmap_fragment', 'float roughnessFactor=gR;'],
       ['normal_fragment_maps', `@
       if(vK!=4){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);vec2 a=dFdx(vU),b=dFdy(vU);vec3 tt=r1*a.x+r2*b.x,bb=r1*a.y+r2*b.y;normal=normalize(normal-tt/max(length(tt),1e-9)*gH.x-bb/max(length(bb),1e-9)*gH.y);}`],
-      ['lights_physical_fragment', '@\nif(vK==3)material.specularColor=vec3(.013);if(vK==0)material.specularColor=vec3(.028);'], ['aomap_fragment', OCC],
+      ['lights_physical_fragment', '@\nif(vK==3||vK==5&&gR>.6)material.specularColor=vec3(.013);if(vK==0)material.specularColor=vec3(.028);'], ['aomap_fragment', OCC],
       ['emissivemap_fragment', 'float fz=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*(lampAt(vW)*.9+gF*fz*gAO*.35);']]);
+    if (fur === 2) s.fragmentShader = rep(s.fragmentShader, '#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=diffuseColor.a;');
   };
   return m;
 }
