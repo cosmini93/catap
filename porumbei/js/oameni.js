@@ -15,7 +15,7 @@ function decode(o) {
 }
 // aduce trupul și poza lui; se cheamă înainte ca harta să fie construită
 export async function need(R, kinds) { await Promise.all(kinds.map(async k => { if (!models[k]) models[k] = import(`./om/${k}.js`).then(m => ({ ...m.default, geo: decode(m.default) })).catch(() => null); const m = models[k] = await models[k]; if (m) m.tex = await human(R, k); })); }
-export const model = k => models[k], has = k => !!models[k]?.geo;
+export const has = k => !!models[k]?.geo;
 
 const q = new T.Quaternion(), e = new T.Euler(), G = Array.from({ length: NB }, () => new T.Quaternion()), X = Array.from({ length: NB }, () => new T.Vector3()), v = new T.Vector3(), m4 = new T.Matrix4(), one = new T.Vector3(1, 1, 1);
 

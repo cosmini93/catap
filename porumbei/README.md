@@ -35,10 +35,11 @@ Grafica
 
 - `js/stage.js`: lumini, umbre, reflexii și cele patru trepte de calitate, alese automat după telefon
 - `js/foto.js`: cerul, lumina și împrejurimile, luate din câte o fotografie de 360° pentru fiecare hartă
-- `js/look.js`, `js/textures.js`, `js/assets.js`: materialele, apa, focul, vremea și post-procesarea; aducerea pozelor
+- `js/look.js`, `js/assets.js`: materialele, apa, focul, vremea și post-procesarea; aducerea pozelor
 - `js/geo.js`, `js/world.js`, `js/maps.js`, `js/maps2.js`: modelarea, constructorul de hărți și cele șase hărți
 - `js/verde.js`: copacii, tufele, florile și iarba
-- `js/bird.js`, `js/pigeons.js`: porumbeii
+- `js/bird.js`, `js/pigeons.js`: porumbeii, ochelarii și armele
+- `js/palarii.js`: pălăriile și materialul lor (fetru, tricot, paie, tweed, piele, blană), folosit și la arme, valize și grenade
 - `js/oameni.js`, `js/fiare.js`, `js/life.js`: oamenii; pisica și păsările; modelele lor stau în `js/om/`
 - `img/`: `pano/` și `tex/` sunt fotografii, `ao/` umbrele de contact calculate dinainte pentru fiecare hartă, iar timbrele din campanie și pălăriile sunt pozate din joc
 

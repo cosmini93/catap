@@ -30,6 +30,11 @@ export function box(w, h, d, c = Math.min(0.07, w * 0.22, h * 0.22, d * 0.22)) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g;
 }
 
+export function rbox(w, h, d, r, n = 3) { // cutie cu muchii rotunjite cu adevărat
+  const g = new T.BoxGeometry(2, 2, 2, n * 2 + 1, n * 2 + 1, n * 2 + 1), p = g.attributes.position, N = g.attributes.normal, H = [w / 2 - r, h / 2 - r, d / 2 - r], k = 2 / (n * 2 + 1);
+  for (let i = 0; i < p.count; i++) { const f = [N.getX(i), N.getY(i), N.getZ(i)], v = [p.getX(i), p.getY(i), p.getZ(i)], s = v.map((x, a) => Math.abs(f[a]) > 0.5 ? Math.sign(f[a]) : x < 0 ? -1 : 1), q = v.map((x, a) => { if (Math.abs(f[a]) > 0.5) return f[a]; const j = Math.round((x + 1) / k); return j <= n ? j / n - 1 : (j - n - 1) / n; }), l = Math.hypot(...q); N.setXYZ(i, q[0] / l, q[1] / l, q[2] / l); p.setXYZ(i, s[0] * H[0] + q[0] / l * r, s[1] * H[1] + q[1] / l * r, s[2] * H[2] + q[2] / l * r); }
+  return g;
+}
 export function paint(g, fn) {
   const p = g.attributes.position, a = new Float32Array(p.count * 3), f = typeof fn === 'function' ? fn : null, k = f ? null : hex(fn);
   for (let i = 0; i < p.count; i++) { const c = f ? f(p.getX(i), p.getY(i), p.getZ(i)) : k; a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }

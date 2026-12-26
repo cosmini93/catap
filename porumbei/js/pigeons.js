@@ -3,8 +3,9 @@ import * as T from '../vendor/three.module.min.js';
 import { merge, paint, sculpt, box, warp, hex } from './geo.js';
 import { body as trunk, wing, open, tail, UV } from './bird.js';
 import { birdMaterial, worldMaterial, PLUMAGE, RINGS } from './look.js';
+import { HATS, hatGeo, hatMaterial, uv, slab, rev, bend, AUR, LAC, LEMN, PIELE } from './palarii.js';
 import { feathers } from './assets.js';
-export { PLUMAGE, RINGS }; export const need = feathers; // poza cu pene, adusă o singură dată
+export { PLUMAGE, RINGS, HATS }; export const need = feathers; // poza cu pene, adusă o singură dată
 
 // ---- pielea: fiecare bucată are locul ei în poza cu pene (aU = coordonate în poză, bucata, cât urmează capul) ----
 const at = (g, x, y, z) => g.translate(x, y, z), tag = (g, part, w = 0) => { const n = g.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4 + 2] = part; a[i * 4 + 3] = w; } g.setAttribute('aU', new T.BufferAttribute(a, 4)); return g; };
@@ -53,58 +54,39 @@ export function statue() { const g = skin(true), t = g.attributes.aU, I = g.inde
 // ---- arme ----
 const cylZ = (a, b, l, n = 12) => new T.CylinderGeometry(a, b, l, n).rotateX(Math.PI / 2);
 const M = (g, m) => { g.userData.mat = m; return g; };
-function gunGeo() {
-  const p = [], add = (g, x, y, z, c, m = 4) => p.push(M(paint(at(g, x, y, z), c), m));
-  add(cylZ(0.024, 0.024, 0.27), 0, 0.055, 0.225, '#565c69', 13); add(cylZ(0.03, 0.03, 0.03), 0, 0.055, 0.35, '#3a3f4a', 13); add(cylZ(0.052, 0.052, 0.11, 6), 0, 0.035, 0.04, '#7d8492', 13); for (let i = 0; i < 6; i++) add(cylZ(0.012, 0.012, 0.114, 6), Math.cos(i * 1.047) * 0.036, 0.035 + Math.sin(i * 1.047) * 0.036, 0.04, '#23262e', 13);
-  add(box(0.034, 0.03, 0.29), 0, 0.09, 0.15, '#4a505d', 13); add(box(0.04, 0.1, 0.075), 0, 0.03, -0.05, '#565c69', 13); add(box(0.012, 0.03, 0.02), 0, 0.115, 0.33, '#ff5a45', 0); const h = box(0.02, 0.045, 0.03); h.rotateX(-0.5); add(h, 0, 0.1, -0.085, '#3a3f4a', 13);
-  const gr = box(0.05, 0.17, 0.07, 0.02); gr.rotateX(0.42); add(gr, 0, -0.07, -0.1, '#9a5a35', 1); const tg = new T.TorusGeometry(0.03, 0.006, 5, 10, 3.4); tg.rotateY(Math.PI / 2); tg.rotateX(2.9); add(tg, 0, -0.012, 0.0, '#3a3f4a', 13);
-  return merge(p);
+const OTEL = '#4a505a', OTEL2 = '#343941', NUC = '#4a2616';
+const tun = (r, l, n = 24) => uv(cylZ(r, r, l, n), 2, 3), gol = (r, y, z) => [uv(cylZ(r, r, 0.002, 16), 1, 1), 0, y, z, '#050506', LAC];
+function gunGeo() { // revolver de oțel brunat, cu mâner de nuc
+  const p = [], add = (g, x, y, z, c = OTEL, m = AUR) => p.push(M(paint(at(g, x, y, z), c), m));
+  add(tun(0.0205, 0.26), 0, 0.055, 0.235); add(uv(new T.TorusGeometry(0.0165, 0.0055, 8, 24), 1, 1), 0, 0.055, 0.364); add(...gol(0.0135, 0.055, 0.3655)); add(slab([[-0.13, 0], [0.128, 0], [0.128, 0.009], [-0.13, 0.013]], 0.0135, 0.002, 2, 1, false), 0, 0.0725, 0.235, OTEL2);
+  add(tun(0.0095, 0.17, 14), 0, 0.024, 0.195); add(tun(0.0125, 0.016, 14), 0, 0.024, 0.286, OTEL2); add(slab([[-0.02, 0], [0.018, 0], [0.012, 0.004], [-0.012, 0.0205], [-0.02, 0.0205]], 0.0062, 0.001, 1, 1, false), 0, 0.082, 0.338, OTEL2); add(slab([[-0.009, 0], [0.009, 0], [-0.004, 0.011], [-0.009, 0.013]], 0.0068, 0.0006, 1, 1, false), 0, 0.0885, 0.336, '#8e1512', LAC);
+  const b = uv(new T.CylinderGeometry(0.0495, 0.0495, 0.104, 90, 10), 2, 2); bend(b, v => { const a = Math.atan2(v.x, v.z), q = Math.hypot(v.x, v.z); if (q < 0.04) return; let d = ((a / 1.0472 + 100.5) % 1 - 0.5) * 1.0472; const k = 1 - 0.2 * Math.exp(-(d * d) / 0.03) * Math.max(0, Math.min(1, (v.y + 0.012) / 0.012)); v.x *= k; v.z *= k; }); b.rotateX(Math.PI / 2); add(b, 0, 0.035, 0.04, '#5a616c');
+  for (let i = 0; i < 6; i++) { const a = (i + 0.5) * 1.0472; add(uv(new T.TorusGeometry(0.0118, 0.0018, 6, 18), 1, 1), Math.sin(a) * 0.0325, 0.035 + Math.cos(a) * 0.0325, 0.0925, OTEL2); add(uv(cylZ(0.0112, 0.0112, 0.003, 16), 1, 1), Math.sin(a) * 0.0325, 0.035 + Math.cos(a) * 0.0325, 0.0915, '#b98f45'); }
+  add(slab([[-0.055, 0.082], [0.108, 0.086], [0.108, 0.098], [-0.05, 0.101], [-0.066, 0.092]], 0.03, 0.004, 1, 1, false), 0, 0, 0); add(slab([[0.096, -0.03], [0.116, -0.024], [0.118, 0.092], [0.097, 0.092]], 0.036, 0.005, 1, 1, false), 0, 0, 0); add(slab([[-0.075, -0.045], [0.1, -0.032], [0.108, -0.014], [-0.014, -0.012], [-0.02, 0.088], [-0.058, 0.095], [-0.078, 0.04]], 0.037, 0.006, 1, 1, false), 0, 0, 0);
+  const tg = uv(new T.TorusGeometry(0.037, 0.0042, 7, 30, 3.6), 2, 1); tg.rotateZ(Math.PI - 0.2); tg.scale(1.12, 0.95, 1); tg.rotateY(-Math.PI / 2); add(tg, 0, -0.032, 0.028); add(slab([[-0.006, 0.02], [0.006, 0.02], [0.004, -0.004], [0.012, -0.026], [0.006, -0.03], [-0.006, -0.008]], 0.0085, 0.0025, 1, 1), 0, -0.038, 0.022, OTEL2);
+  add(slab([[-0.02, 0.05], [0.0, 0.05], [0.002, 0.09], [-0.018, 0.108], [-0.05, 0.119], [-0.053, 0.11], [-0.026, 0.094]], 0.0135, 0.003, 1, 1), 0, 0, -0.045, OTEL2);
+  add(slab([[-0.018, 0.035], [-0.012, -0.028], [-0.045, -0.115], [-0.062, -0.172], [-0.105, -0.176], [-0.128, -0.15], [-0.098, -0.065], [-0.076, 0.002], [-0.074, 0.038]], 0.05, 0.02, 14, 0.35), 0, 0, -0.012, NUC, LEMN); for (const s of [-1, 1]) add(uv(new T.CylinderGeometry(0.0085, 0.0085, 0.003, 16).rotateZ(Math.PI / 2), 1, 1), s * 0.0252, -0.012, -0.064, '#b98f45');
+  return merge(p, { hU: [2, 0] });
 }
-function sniperGeo() {
-  const p = [], add = (g, x, y, z, c, m = 13) => p.push(M(paint(at(g, x, y, z), c), m));
-  add(cylZ(0.017, 0.021, 0.66), 0, 0.055, 0.52, '#3c414c'); add(cylZ(0.03, 0.03, 0.09), 0, 0.055, 0.87, '#2a2e37'); add(box(0.055, 0.075, 0.44, 0.018), 0, 0.02, 0.05, '#8f5432', 1); const st = box(0.05, 0.14, 0.24, 0.02); st.rotateX(0.16); add(st, 0, -0.02, -0.26, '#8f5432', 1); add(box(0.052, 0.16, 0.025, 0.01), 0, -0.035, -0.385, '#2a2528', 7);
-  add(cylZ(0.024, 0.024, 0.2), 0, 0.135, 0.06, '#23262e'); add(cylZ(0.036, 0.026, 0.07), 0, 0.135, 0.19, '#23262e'); add(cylZ(0.033, 0.033, 0.012), 0, 0.135, 0.222, '#7fd0ff', 12); add(cylZ(0.03, 0.03, 0.05), 0, 0.135, -0.06, '#23262e'); for (const z of [0, 0.12]) add(box(0.02, 0.05, 0.03), 0, 0.095, z, '#3c414c'); const gr = box(0.045, 0.12, 0.05, 0.015); gr.rotateX(0.35); add(gr, 0, -0.07, -0.1, '#8f5432', 1);
-  return merge(p);
+function sniperGeo() { // pușcă cu lunetă și pat de nuc
+  const p = [], add = (g, x, y, z, c = OTEL, m = AUR) => p.push(M(paint(at(g, x, y, z), c), m));
+  add(uv(cylZ(0.0135, 0.0185, 0.66, 20), 2, 6), 0, 0.055, 0.56); add(tun(0.0215, 0.075, 20), 0, 0.055, 0.905, OTEL2); add(...gol(0.0085, 0.055, 0.9435)); add(tun(0.0245, 0.25), 0, 0.055, 0.105); add(slab([[-0.1, -0.02], [0.115, -0.02], [0.115, 0.022], [-0.1, 0.018]], 0.042, 0.01, 2, 1, false), 0, 0.055, 0.09, OTEL2);
+  { const b = uv(cylZ(0.0052, 0.0052, 0.052, 10).rotateY(Math.PI / 2), 1, 1); b.rotateZ(-0.5); add(b, 0.046, 0.045, -0.005, '#8b929c'); add(uv(new T.SphereGeometry(0.0115, 14, 10), 1, 1), 0.071, 0.031, -0.005, '#8b929c'); }
+  add(slab([[0.36, 0.05], [0.37, 0.036], [0.3, 0.016], [0.1, -0.006], [0.02, -0.018], [-0.055, -0.03], [-0.085, -0.075], [-0.115, -0.09], [-0.145, -0.075], [-0.165, -0.04], [-0.3, -0.082], [-0.44, -0.12], [-0.452, -0.1], [-0.438, 0.032], [-0.42, 0.04], [-0.28, 0.034], [-0.17, 0.02], [-0.12, 0.03], [-0.05, 0.046], [0.1, 0.05]], 0.052, 0.018, 9, 0.5), 0, 0, 0, NUC, LEMN); add(slab([[-0.462, -0.122], [-0.438, -0.118], [-0.424, 0.034], [-0.45, 0.034]], 0.05, 0.008, 1, 1), 0, 0, 0, '#17130f', PIELE);
+  const tg = uv(new T.TorusGeometry(0.031, 0.0036, 7, 26, 3.4), 2, 1); tg.rotateZ(Math.PI - 0.12); tg.scale(1.25, 0.85, 1); tg.rotateY(-Math.PI / 2); add(tg, 0, -0.024, -0.015); add(slab([[-0.004, 0.014], [0.005, 0.014], [0.004, -0.004], [0.008, -0.02], [0.002, -0.022], [-0.005, -0.006]], 0.007, 0.002, 1, 1), 0, -0.028, -0.018, OTEL2);
+  const lu = rev([[0.0, -0.13], [0.024, -0.13], [0.0255, -0.126], [0.0255, -0.085], [0.0165, -0.066], [0.0155, 0.05], [0.0165, 0.066], [0.0315, 0.11], [0.0325, 0.17], [0.0325, 0.186], [0.0295, 0.186], [0.0285, 0.176]], { n: 32, m: 60, u: 2, v: 4 }); lu.rotateX(Math.PI / 2); add(lu, 0, 0.133, 0.05, '#23262b'); for (const x of [0, 1]) add(uv(new T.CylinderGeometry(0.0085, 0.0085, 0.022, 16).rotateZ(x * Math.PI / 2), 1, 1), x * 0.022, 0.133 + (x ? 0 : 0.022), 0.045, '#23262b');
+  { const l = new T.SphereGeometry(0.06, 22, 6, 0, 6.2832, 0, 0.5); l.rotateX(Math.PI / 2); add(uv(at(l, 0, 0, -0.054), 1, 1), 0, 0.133, 0.226, '#2a1f4d', LAC); add(uv(cylZ(0.021, 0.021, 0.002, 20), 1, 1), 0, 0.133, -0.0805, '#101a26', LAC); }
+  for (const z of [0.005, 0.1]) { add(uv(new T.TorusGeometry(0.0185, 0.0042, 8, 24), 1, 1), 0, 0.133, z, OTEL2); add(slab([[-0.009, 0], [0.009, 0], [0.007, 0.05], [-0.007, 0.05]], 0.018, 0.003, 1, 1, false), 0, 0.072, z, OTEL2); }
+  return merge(p, { hU: [2, 0] });
 }
-
-// ---- pălării: originea e pe creștet, aproximativ 0.3 lățime ----
-export const HATS = [ // need = câte pene
-  { id: 'fedora', name: 'Fedora', need: 0 }, { id: 'chipiu', name: 'Chipiu de gară', need: 5 }, { id: 'bereta', name: 'Beretă', need: 9 }, { id: 'caciula', name: 'Căciulă', need: 12 }, { id: 'paie', name: 'Pălărie de paie', need: 18 }, { id: 'joben', name: 'Joben', need: 25 }, { id: 'bucatar', name: 'Bucătar', need: 35 },
-  { id: 'coif', name: 'Coif de ziar', need: 45 }, { id: 'marinar', name: 'Marinar', need: 55 }, { id: 'detectiv', name: 'Detectiv', need: 66 }, { id: 'coroana', name: 'Coroană', need: 80 }, { id: 'mos', name: 'Moș Crăciun', need: 95 }, { id: 'pilot', name: 'Cască de pilot', need: 110 }, { id: 'vrajitor', name: 'Vrăjitor', need: 130 },
-];
-const lathe = (pts, n = 28, a = 0, l = Math.PI * 2) => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), n, a, l);
-const visor = (r, w, d, a = 1.1) => warp(lathe([[r, 0.012], [r + w * 0.55, 0.006], [r + w, -0.004], [r + w * 0.98, -0.013], [r + w * 0.5, -0.006], [r, -0.002]], 22, -a, a * 2), v => { const R = Math.hypot(v.x, v.z), f = Math.atan2(v.x, v.z), k = (R - r) / w, n = r + (R - r) * Math.sqrt(Math.max(0.02, 1 - (f / a) ** 2)); v.y -= k * k * d * (0.4 + 0.6 * Math.cos(f)); v.x = Math.sin(f) * n; v.z = Math.cos(f) * n; }); // cozoroc prins de marginea șepcii
-export function hatGeo(id) {
-  const parts = [], add = (g, y, c, m = 7) => parts.push(M(paint(at(g, 0, y, 0), c), m)), cyl = (a, b, h, n = 24) => new T.CylinderGeometry(a, b, h, n), ball = (r, x, y, z, c, m, sy = 1) => { const g = new T.SphereGeometry(r, 12, 9); g.scale(1, sy, 1); add(at(g, x, 0, z), y, c, m); };
-  if (id === 'fedora') {
-    const br = lathe([[0.13, 0], [0.2, -0.008], [0.262, 0.006], [0.268, 0.014], [0.262, 0.02], [0.2, 0.008], [0.13, 0.016]], 36); warp(br, v => { v.y += Math.abs(v.x) ** 1.5 * 0.42 - Math.max(0, v.z) ** 1.5 * 0.4; }); add(br, 0, '#6a5145');
-    const cr = lathe([[0.158, 0], [0.156, 0.06], [0.148, 0.14], [0.13, 0.172], [0.09, 0.178], [0, 0.172]], 36); warp(cr, v => { if (v.y > 0.1) v.y -= Math.max(0, 0.075 - Math.abs(v.x)) * 0.62 * (v.y - 0.1) / 0.07; if (v.z > 0.06 && v.y > 0.06) v.x *= 1 - (v.z - 0.06) * 2.4; }); add(cr, 0.005, '#755a4c'); add(lathe([[0.1625, 0.004], [0.163, 0.045], [0.157, 0.048]], 36), 0.005, '#d8433a');
-  } else if (id === 'chipiu') {
-    add(lathe([[0.166, 0], [0.17, 0.085], [0.225, 0.13], [0.222, 0.15], [0.12, 0.166], [0, 0.17]], 32), 0, '#c8372f'); add(lathe([[0.171, 0], [0.175, 0.07], [0.165, 0.075]], 32), 0.004, '#24346b'); add(lathe([[0.175, 0.002], [0.177, 0.018], [0.17, 0.02]], 32), 0.004, '#f3c64b', 13); add(visor(0.158, 0.13, 0.022), 0.008, '#15171d', 12); ball(0.026, 0, 0.09, 0.182, '#f3c64b', 13);
-  } else if (id === 'bereta') { const g = new T.SphereGeometry(0.215, 24, 14); g.scale(1, 0.36, 1); g.rotateZ(-0.2); at(g, 0.035, 0, 0.01); add(g, 0.072, '#b3263a'); add(new T.TorusGeometry(0.152, 0.02, 8, 24).rotateX(Math.PI / 2), 0.012, '#8d1c2d'); add(cyl(0.01, 0.014, 0.05, 6), 0.155, '#8d1c2d'); }
-  else if (id === 'caciula') { const g = new T.SphereGeometry(0.18, 24, 12, 0, 6.3, 0, 1.7); g.scale(1, 1.28, 1); add(g, 0.03, '#d8473d'); for (const [y, r] of [[0.1, 0.171], [0.16, 0.149]]) add(new T.TorusGeometry(r, 0.012, 6, 24).rotateX(Math.PI / 2), y, '#f6efe2'); add(warp(new T.TorusGeometry(0.168, 0.044, 10, 28).rotateX(Math.PI / 2), v => { v.y *= 1.25 + Math.sin(Math.atan2(v.x, v.z) * 14) * 0.08; }), 0.02, '#f6efe2'); const p = new T.IcosahedronGeometry(0.066, 2); warp(p, v => { v.multiplyScalar(1 + Math.sin(v.x * 90) * Math.sin(v.y * 80) * 0.07); }); add(p, 0.29, '#f6efe2'); }
-  else if (id === 'paie') { const b = lathe([[0.14, 0], [0.24, -0.012], [0.3, 0.004], [0.3, 0.012], [0.22, 0.004], [0.14, 0.014]], 36); warp(b, v => { v.y += Math.sin(Math.atan2(v.x, v.z) * 5) * 0.008; }); add(b, 0, '#e8c479', 1); add(lathe([[0.16, 0], [0.152, 0.09], [0.12, 0.13], [0, 0.14]], 30), 0.004, '#edcd86', 1); add(lathe([[0.1645, 0], [0.161, 0.045], [0.155, 0.047]], 30), 0.006, '#2a7de0'); }
-  else if (id === 'joben') { const b = lathe([[0.13, 0], [0.24, 0], [0.262, 0.018], [0.256, 0.026], [0.235, 0.012], [0.13, 0.014]], 36); warp(b, v => { v.y += Math.abs(v.x) * 0.1; }); add(b, 0, '#25242d'); add(lathe([[0.158, 0], [0.15, 0.12], [0.165, 0.3], [0.172, 0.31], [0.165, 0.316], [0, 0.314]], 34), 0.004, '#2b2a35'); add(lathe([[0.163, 0], [0.159, 0.06], [0.15, 0.062]], 34), 0.008, '#14907e'); }
-  else if (id === 'bucatar') { add(lathe([[0.155, 0], [0.158, 0.1], [0.15, 0.105]], 30), 0, '#f3f1ec'); const g = new T.SphereGeometry(0.215, 28, 16); warp(g, v => { const a = Math.atan2(v.x, v.z), k = 1 + Math.abs(Math.sin(a * 4)) * 0.09; v.x *= k; v.z *= k; v.y *= 0.62; }); add(g, 0.19, '#ffffff'); }
-  else if (id === 'coif') { // coif împăturit din ziar
-    const foaie = (k, L, W, y0, y1, u, o, nu = 14, nv = 5) => { const g = new T.PlaneGeometry(2, 1, nu, nv); warp(g, v => { const t = v.y + 0.5, y = y0 + (y1 - y0) * t, h = 1 - y / 0.25, q = v.x * u; v.set(q * L * h, y, k * (W * h * (1 - q * q) + o)); }); return g.rotateY(Math.PI / 2); };
-    for (const k of [-1, 1]) { add(foaie(k, 0.27, 0.15, 0, 0.246, 1, 0), 0, '#f1ede2', 14); add(foaie(k, 0.285, 0.165, 0, 0.062, 1, 0.004, 14, 1), 0, '#ded7c6', 14); for (let i = 0; i < 4; i++) add(foaie(k, 0.27, 0.15, 0.08 + i * 0.028, 0.09 + i * 0.028, 0.62 - i * 0.05, 0.003, 8, 1), 0, '#77736c', 14); }
-  } else if (id === 'marinar') { add(lathe([[0.15, 0], [0.165, 0.09], [0.2, 0.1], [0.198, 0.125], [0.1, 0.14], [0, 0.142]], 30), 0, '#fbfaf6'); add(lathe([[0.168, 0.015], [0.1715, 0.05], [0.16, 0.052]], 30), 0, '#1f3a73'); ball(0.05, 0, 0.15, 0, '#d8323a', 7, 0.8); for (const s of [-1, 1]) { const r = new T.PlaneGeometry(0.035, 0.2, 1, 5); warp(r, v => { v.z = -Math.sin((0.1 - v.y) * 7) * 0.04; }); r.rotateZ(s * 0.12); at(r, s * 0.03, 0, -0.17); add(r, -0.06, '#1f3a73'); } }
-  else if (id === 'detectiv') { const g = new T.SphereGeometry(0.18, 26, 12, 0, 6.3, 0, 1.6); g.scale(1, 0.95, 1.05); add(g, 0.0, '#9c7b52'); for (const k of [0, Math.PI]) add(visor(0.17, 0.115, 0.022, 1.2).rotateY(k), 0.0, '#7d6140'); for (let i = 0; i < 6; i++) { const t = new T.TorusGeometry(0.1815, 0.0035, 4, 24, Math.PI); t.scale(1, 0.95, 1); t.rotateY(i * Math.PI / 6); add(t, 0.0, i & 1 ? '#c9a877' : '#6b5236'); } const b = new T.TorusGeometry(0.03, 0.013, 6, 12); b.scale(1.3, 0.8, 1); add(b, 0.182, '#5d4630'); }
-  else if (id === 'mos') { const g = new T.ConeGeometry(0.172, 0.42, 24, 10); warp(g, v => { const t = (v.y + 0.21) / 0.42; v.x += t * t * 0.2; v.y -= t * t * t * 0.22; }); add(g, 0.21, '#d5262f'); const t = new T.TorusGeometry(0.162, 0.048, 10, 28).rotateX(Math.PI / 2); warp(t, v => { v.multiplyScalar(1 + Math.sin(v.x * 70) * Math.sin(v.z * 66) * 0.02); }); add(t, 0.018, '#fbf8f2'); const p = new T.IcosahedronGeometry(0.055, 2); at(p, 0.215, 0, 0); add(p, 0.19, '#fbf8f2'); }
-  else if (id === 'pilot') { const g = new T.SphereGeometry(0.183, 26, 14, 0, 6.3, 0, 1.9); add(g, -0.02, '#7a4a2c', 1); for (const s of [-1, 1]) { const e = new T.SphereGeometry(0.07, 12, 9); e.scale(0.45, 1.2, 1); at(e, s * 0.17, 0, 0.0); add(e, -0.1, '#5d3822', 1); const l = cyl(0.056, 0.056, 0.03, 18); l.rotateX(Math.PI / 2 - 0.35); at(l, s * 0.065, 0, 0.158); add(l, 0.075, '#c9a24a', 13); const k = cyl(0.045, 0.045, 0.034, 18); k.rotateX(Math.PI / 2 - 0.35); at(k, s * 0.065, 0, 0.16); add(k, 0.075, '#8fd4ea', 12); } { const t = new T.TorusGeometry(0.182, 0.014, 6, 28, 4.5); t.rotateZ(Math.PI / 2 - 2.25); t.rotateX(-Math.PI / 2); add(warp(t, v => { v.y += v.z * 0.12; }), 0.05, '#2a2528'); } }
-  else if (id === 'vrajitor') { const b = lathe([[0.12, 0], [0.24, -0.01], [0.3, 0.012], [0.24, 0.006], [0.12, 0.014]], 34); add(b, 0, '#3f3490'); const c = new T.ConeGeometry(0.158, 0.46, 24, 12); warp(c, v => { const t = (v.y + 0.23) / 0.46; v.z -= t * t * 0.13; v.x += Math.sin(t * 5) * 0.022; }); add(c, 0.23, '#4a3da8'); add(lathe([[0.163, 0], [0.152, 0.045], [0.145, 0.046]], 30), 0.004, '#f2c23c'); for (const [x, y, z] of [[0.07, 0.13, 0.095], [-0.075, 0.2, 0.05], [0.03, 0.28, 0.045], [-0.09, 0.1, -0.06], [0.08, 0.2, -0.05]]) { const s = new T.OctahedronGeometry(0.02); s.scale(1, 1.3, 0.5); at(s, x, 0, z); add(s, y, '#ffe27a', 13); } }
-  else { const g = lathe([[0.162, 0], [0.172, 0.08], [0.16, 0.08], [0.152, 0.004]], 34); add(g, 0, '#f3b92f', 13); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, s = new T.ConeGeometry(0.046, 0.12, 4); s.scale(1, 1, 0.4); s.rotateY(a); at(s, Math.sin(a) * 0.166, 0, Math.cos(a) * 0.166); add(s, 0.125, '#f7c84a', 13); ball(0.02, Math.sin(a) * 0.17, 0.19, Math.cos(a) * 0.17, '#ffe9a8', 13); ball(0.02, Math.sin(a) * 0.172, 0.04, Math.cos(a) * 0.172, i & 1 ? '#e02b45' : '#2f8dff', 12); } add(new T.SphereGeometry(0.15, 18, 9, 0, 6.3, 0, 1.6).scale(1, 0.7, 1), 0.03, '#b3263a'); }
-  return merge(parts);
-}
-function glassesGeo() { // ochelarii pe care îi pun agenții demascați
+function glassesGeo() { // ochelarii de sârmă pe care îi pun agenții demascați
   const p = [], add = (g, c, m) => p.push(M(paint(g, c), m));
-  for (const s of [-1, 1]) { const l = new T.SphereGeometry(0.043, 18, 12); l.scale(0.26, 0.84, 1.1); l.rotateY(s * -0.2); at(l, s * 0.083, 1.056, 0.414); add(l, '#0c0d13', 12); const r = new T.TorusGeometry(0.0415, 0.0048, 7, 24); r.scale(1.1, 0.86, 1); r.rotateY(Math.PI / 2 - s * 0.2); at(r, s * 0.0885, 1.057, 0.414); add(r, '#c9a24a', 13); const t = box(0.006, 0.0075, 0.15); at(t, s * 0.0855, 1.072, 0.322); add(t, '#c9a24a', 13); }
-  const b = new T.TorusGeometry(0.076, 0.0052, 6, 18, 2.2); b.rotateX(Math.PI / 2); b.rotateY(-0.47); at(b, 0, 1.079, 0.398); add(b, '#c9a24a', 13); return merge(p);
+  for (const s of [-1, 1]) { const l = new T.SphereGeometry(0.0405, 22, 14); l.scale(0.22, 0.86, 1.1); l.rotateY(s * -0.2); at(l, s * 0.0835, 1.056, 0.414); add(l, '#08090c', LAC); const r = new T.TorusGeometry(0.0412, 0.0029, 8, 32); r.scale(1.1, 0.87, 1); r.rotateY(Math.PI / 2 - s * 0.2); at(r, s * 0.0885, 1.057, 0.414); add(r, '#c79a48', AUR); const t = cylZ(0.0024, 0.0024, 0.155, 7); at(t, s * 0.0868, 1.072, 0.32); add(t, '#c79a48', AUR); }
+  const b = new T.TorusGeometry(0.076, 0.0029, 7, 20, 2.2); b.rotateX(Math.PI / 2); b.rotateY(-0.47); at(b, 0, 1.079, 0.398); add(b, '#c79a48', AUR); return merge(p, { hU: [2, 0] });
 }
 
 function keyGeo() { // cheia de întors de pe spatele porumbelului de tablă
-  const p = [], add = (g, y) => p.push(M(paint(g.translate(0, y, 0), '#e2b23c'), 13)); add(new T.CylinderGeometry(0.018, 0.022, 0.2, 10), 0.02); add(new T.SphereGeometry(0.036, 10, 8), 0.13); for (const s of [-1, 1]) { const r = new T.TorusGeometry(0.058, 0.02, 7, 18); r.translate(s * 0.074, 0, 0); add(r, 0.15); } return merge(p);
+  const p = [], add = (g, y) => p.push(M(paint(g.translate(0, y, 0), '#d6a540'), AUR)); add(new T.CylinderGeometry(0.018, 0.022, 0.2, 10), 0.02); add(new T.SphereGeometry(0.036, 10, 8), 0.13); for (const s of [-1, 1]) { const r = new T.TorusGeometry(0.058, 0.02, 7, 18); r.translate(s * 0.074, 0, 0); add(r, 0.15); } return merge(p, { hU: [2, 0] });
 }
 
 // ---- stolul ----
@@ -118,8 +100,8 @@ export class FlockMesh {
   constructor(scene, max) {
     this.max = max; const mat = birdMaterial(), dep = birdMaterial(true), I = (g, m, o = {}) => { const k = new T.InstancedMesh(g, m, max); k.frustumCulled = false; k.castShadow = k.receiveShadow = true; k.count = 0; Object.assign(k, o); scene.add(k); return k; };
     this.lod = [skin(true), skin(false)].map(g => { for (const n of ['iA', 'iB', 'iC', 'iD', 'iE']) g.setAttribute(n, new T.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(T.DynamicDrawUsage)); return I(g, mat, { customDepthMaterial: dep }); });
-    const pm = this.pm = worldMaterial({ prop: true, k: 5 }), hm = this.hm = worldMaterial({ prop: true, k: 5 }); hm.side = T.DoubleSide;
-    this.gun = I(gunGeo(), pm); this.rifle = I(sniperGeo(), pm); this.glass = I(glassesGeo(), pm); this.key = I(keyGeo(), pm); this.hats = {}; for (const h of HATS) this.hats[h.id] = null; this.mkHat = id => this.hats[id] ||= I(hatGeo(id), hm);
+    const pm = this.pm = worldMaterial({ prop: true, k: 5 }), hm = hatMaterial();
+    this.gun = I(gunGeo(), hm); this.rifle = I(sniperGeo(), hm); this.glass = I(glassesGeo(), hm); this.key = I(keyGeo(), hm); this.hats = {}; for (const h of HATS) this.hats[h.id] = null; this.mkHat = id => this.hats[id] ||= I(hatGeo(id), hm);
     this.blob = I(new T.PlaneGeometry(0.95, 1.5).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { castShadow: false, renderOrder: 1 });
   }
   get tris() { return this.lod.reduce((s, m) => s + m.geometry.index.count / 3 * m.count, 0); }

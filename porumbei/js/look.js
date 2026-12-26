@@ -234,10 +234,6 @@ export function water(geo, color, o = {}) { // o: {k: mărimea valurilor, ring: 
   };
   const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
 }
-export function shafts(list, color, h = 17) { // raze de lumină prin ferestre
-  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color(color) }, uT: clock }, vertexShader: 'varying vec2 u;varying float f;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);f=smoothstep(2.,9.,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: `varying vec2 u;varying float f;uniform vec3 c;uniform float uT;${NOISE}void main(){float e=smoothstep(0.,.35,u.x)*smoothstep(1.,.65,u.x)*smoothstep(0.,.3,u.y)*smoothstep(1.,.8,u.y);gl_FragColor=vec4(c*e*f*(.65+.35*vn(vec2(u.x*7.,uT*.25))),1.);}` });
-  const g = new T.Group(); for (const [x, z, w] of list) { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x, 6.4, z); m.rotation.set(0, 0.5, 0.55); g.add(m); } return g;
-}
 // Șuvițe de apă în cădere liberă: panglici întoarse spre cameră, tot mai rupte spre capăt. L = [[x, y, z, vx, vy, vz, secunde, lățime]…]
 export function streams(L, o = {}) {
   const S = 12, g = new T.InstancedBufferGeometry(), P = [], I = [], A = new Float32Array(L.length * 4), B = new Float32Array(L.length * 4); for (let i = 0; i <= S; i++) P.push(-1, i / S, 0, 1, i / S, 0); for (let i = 0; i < S; i++) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }

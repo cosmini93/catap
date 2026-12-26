@@ -1,11 +1,10 @@
 // Constructorul de hărți: piese care se lipesc într-o singură plasă, plus coliziuni simple (cutii și cilindri) și drumuri.
 import * as T from '../vendor/three.module.min.js';
-import { merge, paint, box, sculpt, hex, mix, warp, prism, corrug } from './geo.js';
+import { merge, paint, box, rbox, sculpt, hex, mix, warp, prism, corrug } from './geo.js';
 import { worldMaterial, floorMaterial, signMaterial, bronzeMaterial, weather, bind, U, BLACK, WHITE } from './look.js';
 import { Frunzis, tree, fir, bush, flower, clump, fallen, lawn, drift } from './verde.js';
 import { floorOf } from './assets.js';
 import { GREY, scenery, sunDir } from './foto.js';
-import { lamps } from './textures.js';
 import { Life } from './life.js';
 import { statue } from './pigeons.js';
 
@@ -21,6 +20,13 @@ export function soft(g, s, draw, op = 'source-over') {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = op; g.drawImage(c, 0, 0, W, W); g.restore();
 }
 const Q = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+// Textura de lumină: petele calde ale felinarelor, citite de podea, ziduri și porumbei.
+function lamps(list, size) { // list: [x, z, rază, culoare, putere]
+  const N = 128, d = new Uint8Array(N * N * 4), c = new T.Color(); const L = list.map(([x, z, r, k, p = 1]) => { c.set(k); return [x, z, r, c.r * p, c.g * p, c.b * p]; });
+  for (let j = 0, q = 0; j < N; j++) for (let i = 0; i < N; i++, q += 4) { const x = ((i + 0.5) / N - 0.5) * size, z = ((j + 0.5) / N - 0.5) * size; let r = 0, g = 0, b = 0; for (const l of L) { const e = 1 - Math.hypot(x - l[0], z - l[1]) / l[2]; if (e > 0) { const k = e * e * (3 - 2 * e); r += l[3] * k; g += l[4] * k; b += l[5] * k; } } d[q] = Math.min(255, r * 128); d[q + 1] = Math.min(255, g * 128); d[q + 2] = Math.min(255, b * 128); d[q + 3] = 255; }
+  const t = new T.DataTexture(d, N, N); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
+}
 
 export class WorldBase {
   constructor(id, pics = {}) { // pics: fotografia, umbrirea din volum și cea de pe jos
@@ -122,6 +128,15 @@ export class WorldBase {
   }
   barrel(x, z, o = {}) { const h = o.h || 2.6, r = o.r || 0.95; if (o.steel) { this.cyl(x, z, r, r, 0, h, o.steel, METAL, { perch: true, n: 22 }); for (const y of [0.03, h * 0.33, h * 0.66, h - 0.05]) this.geo(new T.TorusGeometry(r, 0.05, 5, 22).rotateX(Math.PI / 2), x, y, z, o.steel, METAL); return; } this.turn(x, 0, z, [[0, 0], [r * 0.82, 0], [r, h * 0.5], [r * 0.82, h], [r * 0.76, h - 0.06], [0, h - 0.06]], '#a46b3c', WOOD + V, { n: 20 }); for (const [y, k] of [[0.14, 0.875], [0.3, 0.945], [0.7, 0.945], [0.86, 0.875]]) this.geo(new T.CylinderGeometry(r * k + 0.02, r * k + 0.02, 0.13, 20, 1, true), x, h * y, z, '#4a4f55', METAL); this.col({ x, z, r, y0: 0, y1: h }); this.perch(x, z, h, r * 0.4, r * 0.4); }
   crate(x, z, s, y = 0, c = this.crateC?.[0] || '#b98a55') { const h = s * 0.92, e = this.crateC?.[1] || '#9a6f40'; this.bx(x, z, s * 0.94, s * 0.94, y + 0.02, h - 0.04, c, PLANK); for (const a of [-1, 1]) for (const b of [-1, 1]) this.bx(x + a * (s / 2 - 0.08), z + b * (s / 2 - 0.08), 0.17, 0.17, y, h, e, WOOD + V); for (const yy of [0, h - 0.17]) for (const k of [-1, 1]) { this.bx(x, z + k * (s / 2 - 0.06), s, 0.13, y + yy, 0.17, e, WOOD); this.bx(x + k * (s / 2 - 0.06), z, 0.13, s, y + yy, 0.17, e, WOOD); } this.col({ x, z, hx: s / 2, hz: s / 2, y0: y, y1: y + h }); this.perch(x, z, y + h, s / 2 - 0.4, s / 2 - 0.4); return y + h; }
+  valiza(x, z, w, d, h, c, y = 0) { // geamantan vechi de piele: două jumătăți prinse în ramă, colțuri cusute, curele, încuietori de alamă
+    const L = LEATHER, B = '#b08a45', put = (g, a, b, e, k, m) => this.geo(g, x + a, y + b, z + e, k, m), H = h / 2, zs = d * 0.1, R = Math.min(0.3, d * 0.2);
+    put(rbox(w, h, d, Math.min(0.13, d * 0.1)), 0, H, 0, c, L); put(rbox(w + 0.018, h + 0.018, 0.09, 0.035, 2), 0, H, zs, '#15100e', L); for (const k of [-1, 1]) put(rbox(w + 0.03, h + 0.03, 0.026, 0.012, 1), 0, H, zs + k * 0.034, B, BRASS);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const e of [-1, 1]) { put(new T.SphereGeometry(R, 12, 9), a * (w / 2 - R * 0.86), H + b * (h / 2 - R * 0.86), e * (d / 2 - R * 0.86), '#4a2a18', L); if (e > 0 || b > 0) put(new T.SphereGeometry(0.02, 6, 4), a * (w / 2 - R * 0.86), H + b * (h / 2 - R * 0.86), e * (d / 2 + R * 0.135), B, BRASS); }
+    for (const k of [-1, 1]) { const X = k * w * 0.29, q = h * 0.62; put(rbox(0.15, h + 0.05, d + 0.05, 0.03, 2), X, H, 0, '#5a3018', L); put(new T.TorusGeometry(0.105, 0.016, 5, 4).rotateZ(Math.PI / 4), X, q, d / 2 + 0.036, B, BRASS); put(new T.BoxGeometry(0.018, 0.14, 0.02), X, q - 0.01, d / 2 + 0.046, B, BRASS); put(rbox(0.19, 0.05, 0.04, 0.012, 1), X, q - 0.16, d / 2 + 0.02, '#3f2112', L); for (let i = 0; i < 3; i++) put(new T.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(1.5708), X, q - 0.26 - i * 0.09, d / 2 + 0.022, '#120b08', 0);
+      put(rbox(0.17, 0.035, 0.2, 0.012, 1), k * w * 0.16, h + 0.016, zs, B, BRASS); put(new T.CylinderGeometry(0.03, 0.03, 0.03, 10), k * w * 0.16, h + 0.04, zs, '#6f5426', BRASS); put(new T.TorusGeometry(0.045, 0.012, 5, 12), k * Math.min(0.34, w * 0.2), h + 0.03, 0, B, BRASS); }
+    const e = Math.min(0.34, w * 0.2); this.tube([[x - e, y + h + 0.05, z], [x - e * 0.86, y + h + 0.17, z], [x, y + h + 0.215, z], [x + e * 0.86, y + h + 0.17, z], [x + e, y + h + 0.05, z]], 0.045, '#4a2614', L, { seg: 14, n: 7 }); put(rbox(0.13, 0.22, 0.014, 0.006, 1).rotateZ(0.16), e * 0.35, h - 0.12, d / 2 + 0.014, '#c9b68a', CLOTH + 0.4); this.tube([[x + e * 0.35 - 0.015, y + h - 0.02, z + d / 2 + 0.02], [x + e * 0.3, y + h + 0.03, z + d / 2 - 0.05], [x + e * 0.2, y + h + 0.2, z]], 0.007, '#8d7d5c', 0, { seg: 6, n: 4 });
+    this.col({ x, z, hx: w / 2, hz: d / 2, y0: y ? y + 0.1 : 0.1, y1: y + h }); this.perch(x, z, y + h, Math.max(0, w / 2 - 0.4), Math.max(0, d / 2 - 0.4));
+  }
   pot(x, z, r, h, plant, c = '#b8623d', o = {}) { this.turn(x, 0, z, [[0, 0], [r * 0.7, 0], [r * 0.95, h * 0.85], [r * 1.08, h * 0.86], [r * 1.08, h], [r * 0.9, h], [r * 0.86, h - 0.12], [0, h - 0.12]], c, WALL, { n: 22 }); this.geo(new T.CircleGeometry(r * 0.87, 18).rotateX(-1.5708), x, h - 0.11, z, '#2c2118', CLOTH + 0.4); this.col({ x, z, r: r * 1.05, y0: 0, y1: h }); this.plant(plant, x, h - 0.1, z, r, o); }
   plant(kind, x, y, z, r, o = {}) { // ce crește într-un ghiveci: bux tuns rotund, laur cu tulpină, tufă sau flori
     if (kind === 'bux') this.bush(x, y + r * 1.0, z, r * 1.22, { ball: 1, n: 110, sy: 1, tint: [0.8, 0.95, 0.7], ...o });

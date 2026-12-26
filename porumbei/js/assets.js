@@ -10,7 +10,6 @@ export async function picture(name) { // dă o imagine gata decodată sau null
   const b = await blob(name); if (!b) return image(new URL(name, BASE).href, true).catch(() => null);
   try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { const u = URL.createObjectURL(b); return image(u).catch(() => null).finally(() => setTimeout(() => URL.revokeObjectURL(u), 4000)); }
 }
-export const fetchAll = names => Promise.all(names.map(blob));
 
 // ---- desenat dintr-o imagine într-o textură ----
 const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; scene.add(quad);
