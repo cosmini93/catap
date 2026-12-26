@@ -17,6 +17,12 @@ export class Stage {
     // Telefonul poate goli memoria plăcii grafice când aplicația stă în fundal: pozele și lumina se refac la revenire.
     canvas.addEventListener('webglcontextrestored', () => { restore(R).then(() => { if (!this.world) return; this.env(); s.shadow.needsUpdate = true; this.size(); }); });
   }
+  // Prima pornire: încă nu s-a măsurat nimic, așa că treapta se ghicește după placa video și memorie. Pe urmă o corectează main.js, după câte cadre ies.
+  guess() {
+    const g = this.R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)), M = navigator.deviceMemory || 8, no = re => +(n.match(re)?.[1] || 0), ad = no(/Adreno[^\d]*(\d{3})/i), mg = no(/Mali-G(\d+)/i);
+    let q = ad ? (ad >= 730 ? 3 : ad >= 640 ? 2 : ad >= 615 ? 1 : 0) : mg ? (mg >= 710 ? 3 : mg >= 610 || mg >= 76 && mg < 100 ? 2 : mg >= 57 ? 1 : 0) : /Apple|Immortalis|Xclipse|GeForce|RTX|Radeon/i.test(n) ? 3 : /Mali-[T4]|PowerVR|SwiftShader|llvmpipe|Software/i.test(n) ? 0 : 2;
+    if (M <= 3) { q = Math.min(q, 1); opt.half = true; } if (M <= 2 || this.R.capabilities.maxTextureSize < 4096) { q = 0; opt.half = true; } return q;
+  }
   // Fotografiile unei hărți: împrejurimile, umbrirea calculată dinainte, pavajele și materialele. on(0…1) spune cât a venit.
   need(id, on) {
     const R = this.R, W = NEED[id], flat = { full: true, o: { generateMipmaps: false, minFilter: T.LinearFilter, wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping } }; opt.half ||= this.q < 1; const n0 = progress.n, d0 = progress.d; progress.on = () => on?.((progress.d - d0) / Math.max(1, progress.n - n0));

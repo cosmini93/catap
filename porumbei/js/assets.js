@@ -41,7 +41,7 @@ export async function feathers(R) {
 // Un om: culoarea în stânga pozei; în dreapta, sus, cele două pante ale reliefului și, jos, decupajul părului.
 const OMC = pass('void main(){gl_FragColor=vec4(texture2D(t,vec2(u.x*.5,u.y)).rgb,texture2D(t,vec2(.5+u.x*.5,min(.501+u.y*.499,.999))).r);}'), OMN = pass('void main(){vec2 p=clamp(u,.002,.998);gl_FragColor=vec4(texture2D(t,vec2(.5+p.x*.25,p.y*.5)).r,texture2D(t,vec2(.75+p.x*.25,p.y*.5)).r,0.,1.);}');
 export async function human(R, k) {
-  const key = 'om-' + k; let x = live.get(key); if (x) return x.tex; const n = opt.half ? 512 : 1024, o = { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping }, a = target(n, n, o), b = target(n / 2, n / 2, o), make = async () => { const i = await picture(`om/${k}.webp`); if (i) feed(R, i, [[OMC, a], [OMN, b]]); return !!i; };
+  const key = 'om-' + k; let x = live.get(key); if (x) return x.tex; const n = opt.half || k === 'vrabie' || k === 'pescarus' ? 512 : 1024, o = { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping }, a = target(n, n, o), b = target(n / 2, n / 2, o), make = async () => { const i = await picture(`om/${k}.webp`); if (i) feed(R, i, [[OMC, a], [OMN, b]]); return !!i; };
   x = { tex: { a: a.texture, b: b.texture }, make, free: () => { a.dispose(); b.dispose(); } }; live.set(key, x); await make(); return x.tex;
 }
 

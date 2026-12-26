@@ -23,7 +23,7 @@ const RUGINIU = { fade: 0.9, tint: [[1.75, 0.72, 0.2], [1.6, 0.86, 0.22], [1.35,
 export class World extends WorldBase {
   // ================= PARCUL =================
   parc() {
-    this.amb = 'parc'; this.rays = 0.45; this.fog = ['#a9bccb', 120, 900]; this.photo = { h: 5.6, rot: 0, d: [[-180, 150], [180, 150]], sun: { az: 36, el: 34, e: [4.79, 4.69, 4.25] }, sky: [0.54, 1.15, 2.09], ground: [0.255, 0.205, 0.087] };
+    this.amb = 'parc'; this.rays = 0.26; this.fog = ['#a9bccb', 120, 900]; this.photo = { h: 5.6, rot: 0, d: [[-180, 150], [180, 150]], sun: { az: 36, el: 34, e: [4.79, 4.69, 4.25] }, sky: [0.54, 1.15, 2.09], ground: [0.255, 0.205, 0.087] };
     const alei = g => { g.arc(0, 0, 10.6, 0, 7); g.rect(-2.7, -30, 5.4, 60); g.rect(-30, -2.7, 60, 5.4); };
     this.ground((g, H) => { // iarbă cu petice uscate; pe alei pietriș, călcat mai deschis pe mijloc
       for (let i = 0; i < 260; i++) { g.fillStyle = ['#8f8a70', '#6f7a62', '#7a8468', '#8a7a5e'][i & 3]; g.globalAlpha = 0.16; g.beginPath(); g.ellipse(rnd(-H, H), rnd(-H, H), rnd(0.5, 3), rnd(0.4, 1.8), rnd(0, 3), 0, 7); g.fill(); } g.globalAlpha = 1; soft(g, 6, x => { x.strokeStyle = '#6a6456'; x.lineWidth = 1.1; x.beginPath(); alei(x); x.stroke(); x.fillStyle = '#828080'; x.beginPath(); alei(x); x.fill(); });

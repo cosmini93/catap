@@ -21,7 +21,7 @@ import { start as cloudStart } from './cloud.js';
 import { sfx, initAudio, resumeAudio, setSound, setMusic, setMood, suspend, ambience, setTension } from './audio.js';
 
 const S = party.S, stage = new Stage($('c')), { scene, cam } = stage, flock = new FlockMesh(scene, 60), fx = new FX(scene), beasts = new Beasts(scene), marks = new Marks(scene), names = new Map(), T_ = { nodraw: false }, C = app.C, V = new T.Vector3();
-stage.quality(save.gfx === 'low' ? 0 : save.gfx === 'high' ? 3 : Math.min(3, save.q + 1)); addEventListener('resize', () => stage.size());
+{ const q = window.__noauto ? 3 : stage.guess(); stage.quality(save.gfx === 'low' ? 0 : save.gfx === 'high' ? 3 : save.tr < 0 ? q : Math.min(3, save.tr + 1)); } addEventListener('resize', () => stage.size());
 
 // ---- rundă nouă ----
 const hooks = {
@@ -36,7 +36,7 @@ const hooks = {
 };
 const mute = { ...hooks, toast() { }, event() { }, feed() { }, shake() { }, hurt() { }, found() { }, result() { } }, buzz = ms => { try { navigator.vibrate?.(ms); } catch { } };
 function clean() { fx.clear(); marks.clear(); beasts.spy = null; app.ghost = app.deadAt = app.killer = app.cine = app.aim = app.hint = null; app.endT = 0; app.paused = false; app.zoom = false; app.shake = app.hurtA = 0; app.slow = 1; app.lastHit = null; for (const s of names.values()) s.visible = false; }
-function load(id, o = {}) { const w = stage.load(id), f = o.fog || w.fog.slice(1); scene.fog.near = f[0]; scene.fog.far = f[1]; w.sky.visible = !o.fog; scene.background = o.fog ? new T.Color(w.fog[0]) : null; fx.light(w.photo); return w; }
+function load(id, o = {}) { const w = stage.load(id), f = o.fog || w.fog.slice(1); scene.fog.near = f[0]; scene.fog.far = f[1]; w.sky.visible = !o.fog; scene.background = o.fog ? new T.Color(w.fog[0]) : null; fx.light(w.photo); Object.assign(tune, { n: 0, a: 0, slow: 0, skip: 20 }); return w; }
 const bar = v => $('load').style.setProperty('--got', v);
 function fetchMap(id, go) { // aduce pozele hărții; go se cheamă doar dacă între timp nu s-a cerut altceva
   const me = app.pending = {}, end = () => setTimeout(() => requestAnimationFrame(() => { if (app.pending === me) { app.pending = null; go(); } }), 30); show('load'); bar(stage.ready(id) ? 1 : 0); stage.need(id, bar).then(end, end);
@@ -119,11 +119,11 @@ function symbols(dt) {
 }
 
 // ---- calitatea automată: coboară câte o treaptă când telefonul nu ține pasul ----
-const tune = { n: 0, a: 0, slow: 0, from: 0, cap: 0 };
+const tune = { n: 0, a: 0, slow: 0, from: 0, cap: 0, skip: 20 }; // primele cadre după o schimbare nu se pun la socoteală
 function quality(raw) {
-  tune.a += raw; if (++tune.n < 45) return; const fps = tune.n / tune.a; tune.n = tune.a = 0; if (save.gfx !== 'auto' || window.__noauto || fps < 1.5) return; const set = q => { save.q = stage.quality(q); store(); };
+  if (tune.skip > 0) { tune.skip--; return; } if (raw > 1) return; tune.a += raw; if (++tune.n < 45 && tune.a < 2.5) return; const fps = tune.n / tune.a; tune.n = tune.a = 0; if (save.gfx !== 'auto' || window.__noauto || fps < 1.5) return; const set = q => { tune.skip = 12; save.tr = stage.quality(q); store(); };
   if (tune.from) { const was = tune.from; tune.from = 0; if (was > 26 && was < 34 && fps < was * 1.12 && !tune.cap) { tune.cap = 1; set(stage.q + 1); return; } } // 30 de cadre fixe: telefonul economisește bateria, nu e prea slab
-  tune.slow = fps < (tune.cap ? 24 : [0, 28, 36, 42][stage.q]) ? tune.slow + 1 : 0; if (tune.slow > 1 && stage.q > 0) { tune.slow = 0; tune.from = fps; set(stage.q - 1); }
+  tune.slow = fps < (tune.cap ? 24 : [0, 28, 36, 42][stage.q]) ? tune.slow + 1 : 0; if (tune.slow > 1 && stage.q > 0) { tune.slow = 0; tune.from = fps; set(stage.q - (fps < 14 ? 2 : 1)); }
 }
 
 // ---- bucla ----
