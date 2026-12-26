@@ -1,54 +1,50 @@
 // Porumbelul: o singură piele modelată; aripile, coada, gâtul și picioarele se mișcă în shader. Tot stolul = două plase, aproape și departe.
 import * as T from '../vendor/three.module.min.js';
-import { merge, paint, sculpt, field, box, warp, hex } from './geo.js';
+import { merge, paint, sculpt, box, warp, hex } from './geo.js';
+import { body as trunk, wing, open, tail, UV } from './bird.js';
 import { birdMaterial, worldMaterial, PLUMAGE, RINGS } from './look.js';
-export { PLUMAGE, RINGS };
+import { feathers } from './assets.js';
+export { PLUMAGE, RINGS }; export const need = feathers; // poza cu pene, adusă o singură dată
 
-// ---- pielea ----
-const BODY = [
-  { p: [0, 0.55, -0.06], r: [0.232, 0.222, 0.385], rx: -0.3, k: 0.1 }, { p: [0, 0.615, 0.165], r: [0.222, 0.232, 0.205], k: 0.12 },
-  { a: [0, 0.5, -0.28], b: [0, 0.482, -0.55], r: 0.135, q: 0.05, k: 0.1 }, { a: [0, 0.73, 0.2], b: [0, 0.965, 0.312], r: 0.162, q: 0.098, k: 0.1 },
-  { p: [0, 1.045, 0.365], r: [0.106, 0.106, 0.127], k: 0.045 }, { p: [0, 1.032, 0.44], r: [0.066, 0.064, 0.08], k: 0.04 }, { p: [0.105, 0.39, -0.02], r: [0.072, 0.11, 0.085], m: 1, k: 0.07 }];
-const F0 = field(BODY);
-function side(z, a, off) { // punctul de pe corp aflat pe raza care pleacă din șira spinării sub unghiul a
-  const ay = z > -0.28 ? 0.53 + (z + 0.28) * 0.2 : 0.505 + (z + 0.28) * 0.08, s = Math.sin(a), c = Math.cos(a); let r = 0.6; for (let i = 0; i < 30 && r > 0.045; i++) { const d = F0(s * r, ay + c * r, z); if (d < 0.002) break; r -= Math.max(d * 0.85, 0.002); }
-  r = Math.max(r, 0.045) + off; return [s * r, ay + c * r, z];
-}
-const lerp = (a, b, t) => a + (b - a) * t, ARM = 0.42;
-function fold(u, v) {
-  if (u <= ARM) { const q = u / ARM; return side(lerp(0.13 + 0.12 * Math.sin(q * 2.5), -0.47 + 0.13 * q, v), lerp(0.36 + q * 1.24, 0.17 + q * 1.24, v), -0.016 + 0.044 * Math.min(1, v * 4.5) ** 0.6 + 0.016 * Math.sin(Math.PI * v) + 0.008 * (1 - q) - 0.016 * Math.max(0, v - 0.8) * 5 * (1 - q)); }
-  const q = (u - ARM) / (1 - ARM); return side(lerp(0.235 - 0.12 * q, -0.34 - 0.42 * q, v), lerp(1.62 - 0.12 * q, 1.41 - 1.08 * q, v), 0.013 - 0.007 * q);
-}
-function open(u, v) {
-  const h = u > ARM, q = h ? (u - ARM) / (1 - ARM) : u / ARM, L = h ? [0.36 + 0.5 * q, 0.03 - 0.02 * q, 0.11 - 0.22 * q ** 1.6] : [0.36 * q, 0.03 * q, 0.11 * Math.sin(q * 1.57)], f = h ? 0.2 + 1.02 * q ** 1.15 : 0.03 + 0.17 * q, l = h ? 0.4 + 0.07 * Math.sin(Math.PI * q) : 0.35 + 0.05 * q;
-  return [L[0] + l * v * Math.sin(f), L[1] + 0.05 * Math.sin(Math.PI * v) * (1 - 0.6 * u) - 0.03 * v, L[2] - l * v * Math.cos(f)];
-}
-function sheet(nu, nv, part, rest, alt, up) { // o foaie de pene cu două poziții: strânsă și deschisă
-  const P = [], O = [], M = [], I = [], sd = part === 2 ? -1 : 1, mir = part < 4;
-  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, a = rest(u, v), b = alt(u, v); P.push(mir ? a[0] * sd : a[0], a[1], a[2]); O.push(mir ? b[0] * sd : b[0], b[1], b[2]); M.push(u, v, part, 0); }
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; I.push(...(sd * up > 0 ? [a, b, a + 1, b, b + 1, a + 1] : [a, a + 1, b, b, a + 1, b + 1])); }
+// ---- pielea: fiecare bucată are locul ei în poza cu pene (aU = coordonate în poză, bucata, cât urmează capul) ----
+const at = (g, x, y, z) => g.translate(x, y, z), tag = (g, part, w = 0) => { const n = g.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4 + 2] = part; a[i * 4 + 3] = w; } g.setAttribute('aU', new T.BufferAttribute(a, 4)); return g; };
+const atlas = (r, x, y) => [(r[0] + 0.5 + x * (r[2] - 1)) / 1024, (r[1] + 0.5 + y * (r[3] - 1)) / 1024];
+function grid(nu, nv, loop, fn, flip) { // fn(i, j) → [poziție, poziție a doua, coordonate în poză, bucata, greutate]
+  const P = [], O = [], M = [], I = []; for (let i = 0; i <= nu; i++) for (let j = 0; j < (loop ? nv : nv + 1); j++) { const [p, o, t, part, w] = fn(i, j); P.push(...p); O.push(...(o || p)); M.push(...t, part, w); }
+  const m = loop ? nv : nv + 1; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * m + j, b = i * m + (j + 1) % m, c = a + m, d = b + m; I.push(...(flip ? [a, b, c, b, d, c] : [a, c, b, b, c, d])); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new T.Float32BufferAttribute(O, 3)); g.setAttribute('aU', new T.Float32BufferAttribute(M, 4)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-const tail = s => (u, v) => { const k = (u - 0.5) * 2, a = k * s, l = 0.43 - 0.03 * k * k; return [Math.sin(a) * l * v + k * 0.035, 0.505 + 0.016 * (1 - k * k) - v * (0.045 + (s > 0.5 ? 0.05 : 0)), -0.42 - Math.cos(a) * l * v]; };
-const tag = (g, part, u = 0, v = 0) => { const n = g.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = u; a[i * 4 + 1] = v; a[i * 4 + 2] = part; } g.setAttribute('aU', new T.BufferAttribute(a, 4)); return g; };
-const at = (g, x, y, z) => g.translate(x, y, z);
+const LEG = [0.088, -0.07], tube = (pts, n) => { // [y, z, rază, înălțime relativă] de sus în jos
+  const P = [], I = []; pts.forEach(([x, y, z, r, e = 1]) => { for (let j = 0; j < n; j++) { const a = j / n * 6.2832; P.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r * e); } }); for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; I.push(a, b, a + n, b, b + n, a + n); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+};
 function skin(near) {
-  const parts = [tag(sculpt(BODY, near ? 0.031 : 0.062), 0)], S = near ? [18, 6] : [8, 4];
-  parts.push(sheet(...S, 2, fold, open, 1), sheet(...S, 3, fold, open, 1), sheet(near ? 12 : 6, near ? 4 : 2, 4, tail(0.13), tail(0.8), 1));
+  const parts = [], [S, A] = near ? [44, 28] : [18, 14], pi = Math.PI;
+  parts.push(grid(S, A, true, (i, j) => { const s = i / S, a = j / A * 2 * pi, f = a > pi ? 2 * pi - a : a, p = trunk(s, f); return [[a > pi ? -p[0] : p[0], p[1], p[2]], 0, atlas(UV.body, f / pi, s), 0, s]; }, true));
+  const F = near ? [24, 9] : [9, 4], O = near ? [18, 6] : [8, 3], C = near ? [6, 14] : [3, 6];
+  for (const sd of [-1, 1]) {
+    parts.push(grid(...F, false, (i, j) => { const u = i / F[0], v = j / F[1], p = wing(u, v); return [[p[0] * sd, p[1], p[2]], 0, atlas(UV.wing, v, u), sd < 0 ? 2 : 3, u]; }, sd > 0));
+    parts.push(grid(...O, false, (i, j) => { const u = i / O[0], v = j / O[1], p = open(u, v); return [[p[0] * sd, p[1], p[2]], 0, atlas(UV.open, u, v), sd < 0 ? 9 : 10, u]; }, sd < 0));
+  }
+  parts.push(grid(...C, false, (i, j) => { const v = i / C[0], q = j / C[1] * 2 - 1, k = Math.abs(q), sg = Math.sign(q), a = tail(k, v, 0), b = tail(k, v, 1); return [[a[0] * sg, a[1], a[2]], [b[0] * sg, b[1], b[2]], atlas(UV.tail, v, k), 4, v]; }, true));
   // cioc și ceară
-  const bk = near ? sculpt([{ a: [0, 1.042, 0.468], b: [0, 1.024, 0.555], r: 0.031, q: 0.016, c: '#33323b', k: 0.02 }, { a: [0, 1.026, 0.55], b: [0, 1.003, 0.582], r: 0.017, q: 0.007, c: '#23222a', k: 0.02 }, { a: [0, 1.02, 0.468], b: [0, 1.004, 0.553], r: 0.02, q: 0.008, c: '#4b4650', k: 0.008 }, { p: [0.0135, 1.064, 0.494], r: [0.0165, 0.0125, 0.026], m: 1, c: '#dcd5cf', k: 0.01, kc: 0.004 }], 0.0095)
-    : paint(warp(new T.ConeGeometry(0.036, 0.15, 6), v => { const y = v.y; v.y = 1.03 + v.z - (y + 0.05) * 0.22; v.z = y + 0.505; }), (x, y, z) => hex(z < 0.5 && y > 1.045 ? '#dcd5cf' : '#33323b'));
+  const bk = near ? sculpt([{ a: [0, 1.016, 0.452], b: [0, 1.0065, 0.516], r: 0.0185, q: 0.0108, c: '#3a383c', k: 0.02 }, { a: [0, 1.0065, 0.514], b: [0, 0.9885, 0.5405], r: 0.0102, q: 0.0036, c: '#2e2c30', k: 0.014 }, { a: [0, 0.998, 0.452], b: [0, 0.9905, 0.517], r: 0.0145, q: 0.0052, c: '#4d474a', k: 0.003 }, { p: [0.0078, 1.0275, 0.4785], r: [0.0092, 0.0078, 0.0155], rx: 0.3, m: 1, c: '#d9d5ce', k: 0.004, kc: 0.0025 }], 0.0058)
+    : paint(warp(new T.ConeGeometry(0.02, 0.105, 6), v => { const y = v.y; v.y = 1.006 + v.z - (y + 0.05) * 0.2; v.z = y + 0.492; }), (x, y, z) => hex(z < 0.485 && y > 1.008 ? '#d9d5ce' : '#3a383c'));
   parts.push(tag(bk, 1));
   for (const s of [-1, 1]) {
-    const e = (r, x, y, z, c, part, sx, n) => { const g = new T.SphereGeometry(r, near ? n : 5, near ? n * 0.7 | 0 : 4); g.scale(sx, 1, 1); at(g, s * x, y, z); parts.push(tag(paint(g, c), part)); };
-    e(0.037, 0.0885, 1.075, 0.405, '#7c828e', 1, 0.36, 11); e(0.0305, 0.0935, 1.075, 0.406, '#f0761a', 7, 0.5, 12); e(0.0165, 0.1035, 1.075, 0.409, '#0a0709', 7, 0.5, 10); if (near) e(0.0046, 0.1115, 1.0825, 0.4155, '#ffffff', 7, 0.6, 5);
-    // picioare
-    const L = s < 0 ? 5 : 6, c1 = '#d9574f', c2 = '#b8433f', x = s * 0.105, sh = new T.CylinderGeometry(0.028, 0.0185, 0.3, near ? 8 : 5); parts.push(tag(paint(at(sh, x, 0.185, -0.02), (X, y) => hex(near && ((y * 40) | 0) & 1 ? c2 : c1)), L));
-    if (near) parts.push(tag(paint(at(new T.CylinderGeometry(0.06, 0.03, 0.11, 9), x, 0.325, -0.02), '#8d97a8'), L));
-    for (const a of [-0.6, 0, 0.6, Math.PI]) { const l = a > 3 ? 0.085 : 0.135, t = new T.CylinderGeometry(0.009, 0.0165, l, near ? 6 : 4); t.rotateX(Math.PI / 2); at(t, 0, 0, l / 2); const k = near && new T.ConeGeometry(0.0085, 0.032, 5); if (k) { k.rotateX(Math.PI / 2 + 0.3); at(k, 0, -0.003, l + 0.012); } for (const [g, c] of [[t, c1], [k, '#2b2528']]) if (g) { g.rotateY(a); at(g, x, 0.02, -0.02); parts.push(tag(paint(g, c), L, 0, 1)); } }
-    if (s < 0) parts.push(tag(paint(at(new T.CylinderGeometry(0.036, 0.036, 0.05, near ? 12 : 7), x, 0.17, -0.02), '#ffffff'), 8));
+    const e = (r, x, y, z, part, sx, n) => { const g = new T.SphereGeometry(r, near ? n : 6, near ? n * 0.75 | 0 : 5).rotateZ(-pi / 2), p = g.attributes.position, w = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { w[i * 4] = Math.acos(Math.min(1, Math.max(-1, p.getX(i) / r))) / (pi / 2); w[i * 4 + 2] = part; w[i * 4 + 3] = part === 1 ? 0 : 0; } g.setAttribute('aU', new T.BufferAttribute(w, 4)); if (part === 1) paint(g, '#6d7178'); g.scale(sx * s, 1, 1); if (s < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.computeVertexNormals(); } at(g, s * x, y, z); parts.push(g); };
+    e(0.0262, 0.0672, 1.056, 0.405, 1, 0.42, 14); e(0.0212, 0.0705, 1.056, 0.4055, 7, 0.46, 16);
+    // picioare: coapsa cu puf, fluierul și degetele cu solzi
+    const L = s < 0 ? 5 : 6, [lx, lz] = LEG, x = s * lx, col = '#b0525a';
+    const th = tube(near ? [[x * 0.86, 0.36, lz - 0.03, 0.075, 1.7], [x * 0.93, 0.29, lz - 0.02, 0.066, 1.5], [x * 0.98, 0.24, lz - 0.014, 0.05, 1.3], [x, 0.205, lz - 0.012, 0.037, 1.2], [x, 0.178, lz - 0.011, 0.029, 1.15], [x, 0.158, lz - 0.01, 0.0235, 1.1], [x, 0.146, lz - 0.01, 0.0175, 1.1]] : [[x * 0.9, 0.32, lz - 0.02, 0.066, 1.5], [x, 0.21, lz - 0.012, 0.037, 1.2], [x, 0.148, lz - 0.01, 0.019, 1.05]], near ? 14 : 6), n = th.attributes.position.count, u = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const y = th.attributes.position.getY(i), a = Math.atan2(th.attributes.position.getX(i) - x, th.attributes.position.getZ(i) - lz); u.set([...atlas(UV.body, 0.72 + Math.sin(a) * 0.2, 0.62 + (0.36 - y) * 0.9), s < 0 ? 12 : 13, 0], i * 4); } th.setAttribute('aU', new T.BufferAttribute(u, 4)); parts.push(th);
+    parts.push(tag(paint(tube(near ? [[x, 0.185, lz - 0.012, 0.018], [x, 0.15, lz - 0.01, 0.0185, 1.15], [x, 0.1, lz - 0.004, 0.0165, 1.1], [x, 0.055, lz, 0.0172, 1.1], [x, 0.03, lz + 0.002, 0.0205, 1.2], [x, 0.012, lz + 0.004, 0.016, 1.2]] : [[x, 0.17, lz - 0.01, 0.0185], [x, 0.02, lz, 0.018]], near ? 9 : 5), col), L));
+    for (const [a, l] of [[-0.62, 0.118], [0.03, 0.142], [0.62, 0.112], [pi - 0.2, 0.066]]) {
+      const N = near ? 7 : 2, T1 = [], n1 = near ? 7 : 4; for (let i = 0; i <= N; i++) { const t = i / N, k = Math.abs(Math.sin(t * pi * (l > 0.1 ? 3 : 2))); T1.push([t * l, 0.0135 + Math.sin(t * pi) * 0.004 - t * 0.002, (0.0142 - 0.0055 * t) * (near ? 0.86 + 0.18 * (1 - k) : 1)]); }
+      const P = [], I = []; T1.forEach(([z, y, r]) => { for (let j = 0; j < n1; j++) { const b = j / n1 * 2 * pi; P.push(Math.cos(b) * r, Math.max(0.001, y + Math.sin(b) * r * 0.92), z); } }); for (let i = 0; i < N; i++) for (let j = 0; j < n1; j++) { const p = i * n1 + j, q = i * n1 + (j + 1) % n1; I.push(p, q, p + n1, q, q + n1, p + n1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.rotateY(a); at(g, x, 0, lz + 0.004); parts.push(tag(paint(g, col), L, 1));
+      if (near) { const c = new T.ConeGeometry(0.0072, 0.034, 6); c.rotateX(pi / 2 + 0.32); at(c, 0, 0.0085, l + 0.012); c.rotateY(a); at(c, x, 0, lz + 0.004); parts.push(tag(paint(c, '#2f2a2b'), L, 1)); }
+    }
+    if (s < 0) parts.push(tag(paint(at(new T.CylinderGeometry(0.0252, 0.0252, 0.038, near ? 14 : 7), x, 0.096, lz - 0.004), '#ffffff'), 8));
   }
-  const g = merge(parts, { aO: [3, 0], aU: [4, 0] }); g.deleteAttribute('mat'); return g;
+  for (const g of parts) if (g.index && !g.attributes.normal) g.computeVertexNormals(); const g = merge(parts, { aO: [3, 0], aU: [4, 0] }); g.deleteAttribute('mat'); return g;
 }
 
 // ---- arme ----
@@ -100,8 +96,8 @@ export function hatGeo(id) {
 }
 function glassesGeo() { // ochelarii pe care îi pun agenții demascați
   const p = [], add = (g, c, m) => p.push(M(paint(g, c), m));
-  for (const s of [-1, 1]) { const l = new T.SphereGeometry(0.052, 16, 12); l.scale(0.28, 0.86, 1.12); l.rotateY(s * -0.18); at(l, s * 0.106, 1.072, 0.415); add(l, '#0c0d13', 12); const r = new T.TorusGeometry(0.05, 0.0065, 6, 20); r.scale(1.12, 0.88, 1); r.rotateY(Math.PI / 2 - s * 0.18); at(r, s * 0.114, 1.073, 0.415); add(r, '#d9b24a', 13); const t = box(0.008, 0.01, 0.17); at(t, s * 0.112, 1.09, 0.3); add(t, '#d9b24a', 13); }
-  const b = new T.TorusGeometry(0.1, 0.007, 6, 18, 2.2); b.rotateX(Math.PI / 2); b.rotateY(-0.47); at(b, 0, 1.095, 0.4); add(b, '#d9b24a', 13); return merge(p);
+  for (const s of [-1, 1]) { const l = new T.SphereGeometry(0.043, 18, 12); l.scale(0.26, 0.84, 1.1); l.rotateY(s * -0.2); at(l, s * 0.083, 1.056, 0.414); add(l, '#0c0d13', 12); const r = new T.TorusGeometry(0.0415, 0.0048, 7, 24); r.scale(1.1, 0.86, 1); r.rotateY(Math.PI / 2 - s * 0.2); at(r, s * 0.0885, 1.057, 0.414); add(r, '#c9a24a', 13); const t = box(0.006, 0.0075, 0.15); at(t, s * 0.0855, 1.072, 0.322); add(t, '#c9a24a', 13); }
+  const b = new T.TorusGeometry(0.076, 0.0052, 6, 18, 2.2); b.rotateX(Math.PI / 2); b.rotateY(-0.47); at(b, 0, 1.079, 0.398); add(b, '#c9a24a', 13); return merge(p);
 }
 
 function keyGeo() { // cheia de întors de pe spatele porumbelului de tablă
@@ -113,7 +109,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z), m1 = new T.Matrix4(), m2 = new T.
 const trs = (m, x, y, z, rx, ry, rz, s = 1) => { e.set(rx, ry, rz, 'YXZ'); return m.compose(pv.set(x, y, z), q.setFromEuler(e), sv.set(s, s, s)); };
 const about = (m, y, z, a) => { const c = Math.cos(a), s = Math.sin(a); return m.set(1, 0, 0, 0, 0, c, -s, y - c * y + s * z, 0, s, c, z - s * y - c * z, 0, 0, 0, 1); }; // rotație pe X în jurul punctului (y, z)
 let blobT;
-function blobTex() { if (blobT) return blobT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(18,14,26,.66)'); g.addColorStop(0.5, 'rgba(18,14,26,.32)'); g.addColorStop(1, 'rgba(18,14,26,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return blobT = new T.CanvasTexture(c); }
+function blobTex() { if (blobT) return blobT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(12,12,13,.72)'); g.addColorStop(0.5, 'rgba(12,12,13,.34)'); g.addColorStop(1, 'rgba(12,12,13,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return blobT = new T.CanvasTexture(c); }
 
 export class FlockMesh {
   constructor(scene, max) {
@@ -121,7 +117,7 @@ export class FlockMesh {
     this.lod = [skin(true), skin(false)].map(g => { for (const n of ['iA', 'iB', 'iC', 'iD', 'iE']) g.setAttribute(n, new T.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(T.DynamicDrawUsage)); return I(g, mat, { customDepthMaterial: dep }); });
     const pm = this.pm = worldMaterial({ prop: true, k: 5 }), hm = this.hm = worldMaterial({ prop: true, k: 5 }); hm.side = T.DoubleSide;
     this.gun = I(gunGeo(), pm); this.rifle = I(sniperGeo(), pm); this.glass = I(glassesGeo(), pm); this.key = I(keyGeo(), pm); this.hats = {}; for (const h of HATS) this.hats[h.id] = null; this.mkHat = id => this.hats[id] ||= I(hatGeo(id), hm);
-    this.blob = I(new T.PlaneGeometry(1.15, 1.45).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { castShadow: false, renderOrder: 1 });
+    this.blob = I(new T.PlaneGeometry(0.95, 1.5).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { castShadow: false, renderOrder: 1 });
   }
   get tris() { return this.lod.reduce((s, m) => s + m.geometry.index.count / 3 * m.count, 0); }
   // b: {x,y,z,yaw,scale,peck,bob,headYaw,flap,flapT,air,step,walk,bow,gun,weapon,hat,color,ring,seed,alive,sway,drop,preen}
@@ -130,7 +126,7 @@ export class FlockMesh {
     for (const b of birds) {
       if (b.hidden || bl >= this.max) continue;
       const s = b.scale || 1, air = b.air || 0, peck = b.peck || 0, bow = b.bow || 0, fl = b.flap || 0, pr = b.preen || 0, gun = b.gun || 0, drop = (b.drop || 0) - bow * 0.03 - peck * 0.035 + Math.abs(Math.sin(b.step || 0)) * 0.016 * (b.walk || 0) - (b.land || 0) * 0.1, seed = b.seed ??= Math.random();
-      const gy = b.gy ?? b.y, bs = Math.max(0.01, 1 - (b.y - gy) * 0.3); trs(root, b.x, gy + 0.025, b.z, 0, b.yaw, 0, s * bs); this.blob.setMatrixAt(bl++, root);
+      const gy = b.gy ?? b.y, bs = Math.max(0.01, 1 - (b.y - gy) * 0.9); trs(root, b.x, gy + 0.025, b.z, 0, b.yaw, 0, s * bs); this.blob.setMatrixAt(bl++, root);
       trs(root, b.x, b.y, b.z, 0, b.yaw, 0, s);
       const breathe = Math.sin(time * 2.6 + seed * 40) * 0.5 + 0.5, pitch = peck * 0.62 + bow * 0.2 - fl * 0.34 * (b.vyN ?? 0.6) + (b.kick || 0) * -0.14, nk = peck * 1.62 + bow * 0.85 + pr * 0.62 + fl * 0.16 - pitch * (peck > 0.05 ? 0 : 0.8) + (b.look3 || 0), yaw = (b.headYaw || 0) * (1 - pr) + pr * (seed > 0.5 ? 2.25 : -2.25), roll = (b.sway || 0) + (b.bank || 0) * fl, bob = (b.bob || 0) * 0.07 + bow * 0.02;
       const fT = b.flapT || 0, beat = Math.sin(fT), up = Math.max(0, Math.cos(fT)), sw = (b.walk || 0) * (1 - fl), a = Math.sin(b.step || 0) * 0.52 * sw, li = Math.cos(b.step || 0), bt = (time * 0.31 + seed * 9) % 1, blink = bt > 0.965 ? Math.sin((bt - 0.965) / 0.035 * Math.PI) : 0;
@@ -140,7 +136,7 @@ export class FlockMesh {
       // corpul și capul, aceleași rotații ca în shader, pentru armă, ochelari și pălărie
       if (gun > 0.02 || (b.hatOn || 0) > 0.02 || b.tin) {
         m1.makeTranslation(0, drop, 0); trs(m2, 0, 0.4, 0, 0, 0, roll); m1.multiply(m2).multiply(m2.makeTranslation(0, -0.4, 0)).multiply(about(m2, 0.4, -0.02, pitch)); body.multiplyMatrices(root, m1); if (b.tin) { trs(m1, 0, 0.7, -0.09, -0.25, time * 3.2, 0); put(this.key, 'k', m2.multiplyMatrices(body, m1)); }
-        if (gun > 0.02) { trs(m1, 0.285, 0.565 - (1 - gun) * 0.2, 0.33 - (b.kick || 0) * 0.12, pitch * -1 - (b.aimPitch || 0) - (b.kick || 0) * 0.6, 0, 0, gun * 1.25); put(b.weapon === 'sniper' ? this.rifle : this.gun, b.weapon === 'sniper' ? 'r' : 'g', m2.multiplyMatrices(body, m1)); }
+        if (gun > 0.02) { trs(m1, 0.268, 0.545 - (1 - gun) * 0.2, 0.235 - (b.kick || 0) * 0.12, pitch * -1 - (b.aimPitch || 0) - (b.kick || 0) * 0.6, 0, 0, gun * 1.25); put(b.weapon === 'sniper' ? this.rifle : this.gun, b.weapon === 'sniper' ? 'r' : 'g', m2.multiplyMatrices(body, m1)); }
         if ((b.hatOn || 0) > 0.02) { head.copy(body).multiply(m1.makeTranslation(0, 0, bob)).multiply(m1.makeTranslation(0, 0, 0.24)).multiply(m1.makeRotationY(yaw)).multiply(m1.makeTranslation(0, 0, -0.24)).multiply(about(m1, 0.7, 0.17, nk * 0.7)).multiply(about(m1, 1, 0.33, nk * 0.3)); if (b.hatOn > 0.3) put(this.glass, 'o', head); trs(m1, 0, 1.128 + (1 - b.hatOn) * 0.5, 0.352, -0.1, (1 - b.hatOn) * 4, 0, 0.18 + 0.58 * b.hatOn); const id = b.hat in this.hats ? b.hat : 'fedora'; put(this.mkHat(id), id, m2.multiplyMatrices(head, m1)); }
       }
     }

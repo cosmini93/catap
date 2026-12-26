@@ -1,56 +1,14 @@
-// Viața din jurul stolului: oameni, pisica, uliul, pescărușii și vrabia informatoare. Toate părțile mobile stau într-o singură plasă.
+// Viața din jurul stolului: oamenii (vezi oameni.js), pisica, uliul, pescărușii și vrabia informatoare. Animalele stau într-o singură plasă.
 import * as T from '../vendor/three.module.min.js';
 import { merge, sculpt, hex, mix, paint } from './geo.js';
-import { U, clock, BLACK, rep } from './look.js';
+import { U, rep } from './look.js';
+import { People } from './oameni.js';
 
 const MAXJ = 160, m1 = new T.Matrix4(), e1 = new T.Euler(), q1 = new T.Quaternion(), p1 = new T.Vector3(), s1 = new T.Vector3();
 const mat = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(p1.set(x, y, z), q1.setFromEuler(e1.set(rx, ry, rz, 'YXZ')), s1.set(s, s, s));
 
-// ---- oameni: înalți de 6.6, cu pivot la gât, umeri și șolduri ----
 const bead = (x, y, z, r, c, sx = 1, sy = 1, sz = 1, rz = 0, n = 8) => { const g = new T.SphereGeometry(r, n, n - 2); g.scale(sx, sy, sz); if (rz) g.rotateZ(rz); g.translate(x, y, z); return paint(g, c); };
-const arc = (x, y, z, r, t, a, len, c, tilt = 0) => { const g = new T.TorusGeometry(r, t, 5, 10, len); g.rotateZ(a); if (tilt) g.rotateX(tilt); g.translate(x, y, z); return paint(g, c); };
 const memo = {}, keep = (k, f) => memo[k] ||= f();
-function person(o) { // {skin,hair,style,coat,long,pants,shoe,belly,sit,hat,hatC,scarf,apron,extra}
-  const S = o.skin || '#e8b896', C = o.coat || '#3f6fa3', P = o.pants || '#3b4152', H = o.hair || '#4a3326', y0 = o.sit ? -1.42 : 0, B = 0.235, b = o.belly || 0, W = o.wide || 1, out = {};
-  const Y = y => y + y0, coat = (x, y, z) => (o.apron && z > 0.18 && Math.abs(x) < 0.5 && y < Y(4.9)) ? hex(o.apron) : (o.stripe && Math.sin(y * 9) > 0.35) ? hex(o.stripe) : Math.abs(x) < 0.035 && z > 0 && !o.apron ? mix(hex(C), hex('#000'), 0.35) : hex(C);
-  const body = [{ a: [0, Y(3.35), 0], b: [0, Y(4.75), 0], r: 0.52 * W + b * 0.6, q: 0.56 * W, c: coat, k: 0.3 }, { a: [-0.5 * W, Y(5.0), -0.03], b: [0.5 * W, Y(5.0), -0.03], r: 0.3, c: coat, k: 0.35 }, { a: [0, Y(5.2), 0], b: [0, Y(5.62), 0.03], r: 0.2, c: S, k: 0.08 }];
-  if (b) body.push({ p: [0, Y(3.95), 0.22], r: [0.5 + b, 0.6, 0.42 + b], c: coat, k: 0.3 });
-  if (!o.sit) body.push({ a: [0, Y(3.3), 0], b: [0, Y(o.long || 2.9), 0], r: 0.56 * W, q: o.long ? 0.74 * W : 0.52 * W, c: o.skirt ? o.skirt : coat, k: 0.25 }); else if (o.long) for (const s of [-1, 1]) body.push({ a: [s * 0.26, Y(3.3), 0.1], b: [s * 0.3, Y(3.28), 1.25], r: 0.42, q: 0.4, c: o.skirt || coat, k: 0.3 });
-  if (o.scarf) body.push({ a: [-0.12, Y(5.35), 0], b: [0.12, Y(5.35), 0.05], r: 0.32, c: o.scarf, k: 0.08 }, { a: [0.18, Y(5.2), 0.3], b: [0.22, Y(4.4), 0.62], r: 0.13, c: o.scarf, k: 0.1 });
-  const hem = o.sit ? 0 : o.long || 2.9; if (hem) body.push({ p: [0, Y(hem) - 1.45, 0], h: [1.6, 1.2, 1.6], cut: 1, k: 0.04 });
-  const bits = []; if (!o.apron && !o.stripe) for (let i = 0; i < 4; i++) bits.push(bead(0.12, Y(4.8 - i * 0.4), 0.55 * W + b * (i > 1 ? 0.86 : 0.5), 0.05, '#f2e6c8', 1, 1, 0.5)); if (o.belt) { const g = new T.TorusGeometry(0.58 * W + b * 0.7, 0.075, 6, 20); g.scale(1, 1, 1.6); g.rotateX(Math.PI / 2); g.translate(0, Y(3.55), b * 0.12); bits.push(paint(g, '#1b1718'), bead(0, Y(3.55), 0.6 * W + b * 0.85, 0.12, '#f2c23c', 1, 0.85, 0.35)); }
-  out.body = merge([sculpt(body, B), ...bits]);
-  // capul
-  const hd = [{ p: [0, 0.52, 0.06], r: [0.43, 0.5, 0.45], c: S, k: 0.05 }, { p: [0, 0.36, 0.24], r: [0.32, 0.26, 0.28], c: S, k: 0.15 }, { p: [0, 0.47, 0.52], r: [0.085, 0.12, 0.13], c: mix(hex(S), hex('#d86a55'), 0.25), k: 0.07 }, { p: [0.25, 0.38, 0.4], r: 0.13, m: 1, c: mix(hex(S), hex('#e0644f'), 0.3), k: 0.12 }, { p: [0.43, 0.5, 0.03], r: [0.07, 0.13, 0.1], m: 1, c: S, k: 0.04 }];
-  const hr = o.style || 'scurt'; if (hr !== 'chel') hd.push({ p: [0, 0.7, -0.06], r: [0.47, 0.42, 0.46], c: H, k: 0.03 }); if (hr === 'coc') hd.push({ p: [0, 1.08, -0.2], r: 0.23, c: H, k: 0.05 }); if (hr === 'lung') hd.push({ a: [0, 0.6, -0.22], b: [0, -0.25, -0.3], r: 0.42, q: 0.3, c: H, k: 0.1 }); if (hr === 'chel') hd.push({ p: [0.36, 0.52, -0.12], r: [0.14, 0.2, 0.26], m: 1, c: H, k: 0.05 });
-  if (o.beard) hd.push({ p: [0, 0.16, 0.3], r: [0.36, 0.36, 0.26], c: o.beard, k: 0.05 }, { a: [-0.16, 0.34, 0.5], b: [0.16, 0.34, 0.5], r: 0.075, c: o.beard, k: 0.05 }); if (o.moust) hd.push({ a: [-0.17, 0.33, 0.5], b: [0.17, 0.33, 0.5], r: 0.06, c: H, k: 0.03 });
-  const hc = o.hatC || '#33302f'; if (o.hat === 'basma') hd.push({ p: [0, 0.62, -0.08], r: [0.52, 0.54, 0.5], c: hc, k: 0.03 }, { p: [0, 0.07, 0.3], r: [0.16, 0.12, 0.14], c: hc, k: 0.1 }); if (o.hat === 'sapca') hd.push({ p: [0, 0.86, 0], r: [0.52, 0.24, 0.54], c: hc, k: 0.03 }, { p: [0, 0.8, 0.5], r: [0.36, 0.05, 0.26], c: hc, k: 0.05 }); if (o.hat === 'palarie') hd.push({ p: [0, 0.86, 0], r: [0.82, 0.07, 0.86], c: hc, k: 0.04 }, { a: [0, 0.9, 0], b: [0, 1.22, 0], r: 0.44, q: 0.38, c: hc, k: 0.05 }); if (o.hat === 'caciula') hd.push({ p: [0, 0.84, -0.02], r: [0.52, 0.46, 0.52], c: hc, k: 0.03 }, { p: [0, 1.36, -0.05], r: 0.17, c: '#fff', k: 0.04 }); if (o.hat === 'mos') hd.push({ a: [0, 0.8, -0.02], b: [0, 0.86, -0.02], r: 0.53, c: '#fff', k: 0.05 }, { a: [0, 1.0, -0.05], b: [0.42, 1.62, -0.2], r: 0.44, q: 0.14, c: '#c9222d', k: 0.05 }, { p: [0.62, 1.5, -0.24], r: 0.15, c: '#fff', k: 0.03 }); if (o.hat === 'gluga') hd.push({ p: [0, 0.6, -0.1], r: [0.56, 0.62, 0.52], c: hc, k: 0.05 });
-  const fc = []; for (const k of [-1, 1]) { fc.push(bead(k * 0.165, 0.6, 0.462, 0.062, '#1b1614', 1, 1.25, 0.6), bead(k * 0.165 + 0.018, 0.63, 0.5, 0.016, '#ffffff'), arc(k * 0.17, 0.665, 0.44, 0.1, 0.02, 0.55, 2.0, H, -0.25)); if (o.glasses) fc.push(arc(k * 0.17, 0.6, 0.5, 0.125, 0.014, 0, 6.29, '#22242c')); } if (!o.beard) fc.push(arc(0, 0.33, 0.475, 0.13, 0.02, 3.64, 2.15, '#a2413c', 0.12)); out.head = merge([sculpt(hd, 0.13), ...fc]);
-  // brațe și picioare
-  const arm = s => sculpt([{ a: [0, 0, 0], b: [s * 0.14, -1.05, 0.02], r: 0.25, q: 0.2, c: C, k: 0.08 }, { a: [s * 0.14, -1.05, 0.02], b: [s * 0.1, -1.95, o.sit ? 0.55 : 0.28], r: 0.21, q: 0.17, c: C, k: 0.08 }, { p: [s * 0.1, -2.14, o.sit ? 0.66 : 0.34], r: [0.14, 0.21, 0.17], c: o.glove || S, k: 0.04 }, ...(o['hand' + (s < 0 ? 'L' : 'R')] || [])], 0.185);
-  out.armL = arm(-1); out.armR = arm(1); const K = o.shoe || '#2a2421', sole = (z, y) => ({ p: [0, y, z], r: [0.23, 0.07, 0.52], c: '#1c1917', k: 0.02 });
-  if (o.sit) for (const s of [-1, 1]) out[s < 0 ? 'legL' : 'legR'] = sculpt([{ a: [s * 0.28, 0.05, 0.05], b: [s * 0.34, 0.02, 1.35], r: 0.34, q: 0.29, c: o.stock || P, k: 0.1 }, { a: [s * 0.34, 0.02, 1.35], b: [s * 0.36, -1.5, 1.42], r: 0.27, q: 0.19, c: o.stock || P, k: 0.1 }, { p: [s * 0.36, -1.6, 1.62], r: [0.21, 0.2, 0.44], c: K, k: 0.05 }], 0.19);
-  else for (const s of [-1, 1]) out[s < 0 ? 'legL' : 'legR'] = sculpt([{ a: [0, 0, 0], b: [0, -1.45, 0.04], r: 0.31, q: 0.25, c: o.stock || P, k: 0.08 }, { a: [0, -1.45, 0.04], b: [0, -2.75, -0.02], r: 0.25, q: 0.21, c: o.boot ? K : o.stock || P, k: 0.08 }, { p: [0, -2.93, 0.17], r: [0.215, 0.19, 0.46], c: K, k: 0.06 }, { p: [0, -3.05, 0.17], r: [0.23, 0.06, 0.49], c: '#1c1917', k: 0.02 }], 0.17);
-  if (o.extra) out.body = merge([out.body, ...o.extra()]); return out;
-}
-const PIV = { body: [0, 0, 0], head: [0, 5.5, 0], armL: [-0.78, 5.05, 0], armR: [0.78, 5.05, 0], legL: [-0.28, 3.1, 0], legR: [0.28, 3.1, 0] };
-
-const paper = () => { const L = [], b = (x, y, w, h, c, z) => { const g = new T.BoxGeometry(w, h, 0.03); g.translate(x, y, z); g.rotateX(-0.25); g.translate(0, 3.35, 2.1); L.push(paint(g, c)); }; for (const s of [-1, 1]) { b(s * 0.55, 0.3, 1.08, 1.5, '#f3efe4', 0); b(s * 0.55, 0.86, 0.9, 0.16, '#33343a', 0.012); b(s * 0.55, 0.42, 0.4, 0.5, '#8a8c92', 0.012); for (let i = 0; i < 5; i++) { b(s * 0.55 + 0.26, 0.62 - i * 0.1, 0.36, 0.035, '#8f9096', 0.012); b(s * 0.55, 0.04 - i * 0.1, 0.9, 0.035, '#8f9096', 0.012); } } return L; };
-export const FOLK = {
-  bunica: { skin: '#e9bd9f', hair: '#cfcfd4', coat: '#7d4a86', long: 2, skirt: '#7d4a86', stock: '#5a4a52', shoe: '#33262a', belly: 0.12, hat: 'basma', hatC: '#d8473d', sit: 1, handR: [{ p: [0.06, -2.3, 0.8], r: [0.26, 0.3, 0.2], c: '#e9d9b8', k: 0.03 }] },
-  bunic: { skin: '#e2ae8c', hair: '#dedee0', coat: '#5c6b4c', pants: '#6b5a48', shoe: '#3a2a20', belly: 0.16, hat: 'palarie', hatC: '#4d4236', moust: 1, sit: 1, glasses: 1, extra: paper },
-  domn: { skin: '#dba381', hair: '#2f2723', coat: '#34405e', long: 2.1, pants: '#23252e', shoe: '#17151a', hat: 'palarie', hatC: '#262a38', scarf: '#b5313b' },
-  doamna: { skin: '#f0c5a5', hair: '#8a3f22', style: 'lung', coat: '#e8b23a', long: 1.9, stock: '#3a3038', shoe: '#a3262f', scarf: '#ffffff' },
-  copil: { skin: '#f2c8a8', hair: '#5b3a22', coat: '#2f8dc9', pants: '#c94f3b', shoe: '#f1f1f1', hat: 'caciula', hatC: '#ffcf33', scale: 0.66 },
-  turist: { skin: '#eab592', hair: '#c08a45', coat: '#e2603f', stripe: '#fff1dd', pants: '#b99c72', shoe: '#e9e4da', hat: 'sapca', hatC: '#2c6fa8', belly: 0.1 },
-  ospatar: { skin: '#d79f7c', hair: '#231c1a', coat: '#f4f2ec', apron: '#23262e', pants: '#23262e', shoe: '#121214', moust: 1 },
-  docher: { skin: '#cd946f', hair: '#3a2b22', coat: '#f2b61c', long: 2.2, pants: '#2c4a5a', shoe: '#20343c', boot: 1, hat: 'gluga', hatC: '#f2b61c', beard: '#4a3529' },
-  mecanic: { skin: '#dcaa88', hair: '#574236', coat: '#2b5d73', pants: '#2b4a5c', shoe: '#2a2421', hat: 'sapca', hatC: '#1f4152', moust: 1 },
-  mos: { skin: '#efb698', hair: '#ffffff', coat: '#c9222d', long: 2.4, pants: '#c9222d', shoe: '#1b1718', boot: 1, hat: 'mos', beard: '#ffffff', belly: 0.34, belt: 1, glove: '#ffffff', wide: 1.12 },
-  vanzatoare: { skin: '#edbd9d', hair: '#3d2a24', style: 'coc', coat: '#8f2f3b', apron: '#f4efe2', long: 2.1, pants: '#3a3038', shoe: '#33262a', scarf: '#2d7a63', belly: 0.08 },
-  fata: { skin: '#e4b08e', hair: '#2a211f', style: 'lung', coat: '#3f8f7b', long: 2.3, stock: '#f0ebe0', shoe: '#6a3b2a', hat: 'caciula', hatC: '#d9485b', scarf: '#d9485b' },
-};
-const personGeo = (k, sit) => keep('p' + k + (sit ? 's' : ''), () => person({ ...FOLK[k], sit }));
 
 // ---- animale ----
 const catGeo = () => keep('cat', () => {
@@ -79,7 +37,7 @@ const sparrowGeo = () => keep('sparrow', () => ({ body: merge([sculpt([{ p: [0, 
 
 // ---- plasa comună ----
 export class Life {
-  constructor() { this.parts = []; this.n = 0; this.data = new Float32Array(MAXJ * 16); this.acts = []; this.group = new T.Group(); }
+  constructor() { this.parts = []; this.n = 0; this.data = new Float32Array(MAXJ * 16); this.acts = []; this.group = new T.Group(); this.people = new People(14); this.group.add(this.people.group); }
   joint(g) { const j = this.n++; const c = new T.BufferGeometry(); for (const k of ['position', 'normal', 'color']) c.setAttribute(k, g.attributes[k]); if (g.index) c.setIndex(g.index); c.setAttribute('aJ', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(j), 1)); this.parts.push(c); return j; }
   set(j, m) { m.toArray(this.data, j * 16); }
   build() {
@@ -93,19 +51,7 @@ export class Life {
     const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); d.onBeforeCompile = s => { s.uniforms.uJ = uJ; s.vertexShader = rep(rep(s.vertexShader, '#include <common>', '#include <common>\n' + J), '#include <begin_vertex>', 'vec3 transformed=(jm()*vec4(position,1.)).xyz;'); };
     const o = this.mesh = new T.Mesh(merge(this.parts, { aJ: [1, 0] }), m); o.customDepthMaterial = d; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.group.add(o); this.parts = null; this.update(0, 0.016); return this;
   }
-  // figură cu încheieturi: poziție, privire, brațe și mers
-  person(kind, x, z, ry, o = {}) { // o: {idle:'toss'|'read'|'wave'|'chat'|'play', walk:[[x,z],…], speed}
-    const F = FOLK[kind], sit = F.sit || o.sit, g = personGeo(kind, sit), s = (F.scale || 1) * (o.scale || 1), J = {}; for (const k of ['body', 'head', 'armL', 'armR', 'legL', 'legR']) J[k] = this.joint(g[k]); const y0 = sit ? -1.42 : 0, sd = Math.random() * 9;
-    const a = { x, z, ry, y: o.y || 0, st: sd, ph: 0, kind, update: (t, dt) => {
-      let w = 0; if (o.walk) { const P = o.walk, q = P[a.i = (a.i || 0) % P.length], dx = q[0] - a.x, dz = q[1] - a.z, d = Math.hypot(dx, dz), sp = o.speed || 2.6; if (d < 0.2) a.i++; else { a.x += dx / d * sp * dt; a.z += dz / d * sp * dt; let k = (Math.atan2(dx, dz) - a.ry) % 6.2832; if (k > Math.PI) k -= 6.2832; if (k < -Math.PI) k += 6.2832; a.ry += k * Math.min(1, dt * 5); } w = 1; a.ph += dt * sp * 1.05 / s; }
-      const r = mat(a.x, a.y + (w ? Math.abs(Math.sin(a.ph)) * 0.09 : Math.sin(t * 1.6 + sd) * 0.012), a.z, 0, a.ry, 0, s), sw = Math.sin(a.ph) * w, id = o.idle, cy = (t * 0.32 + sd) % 1, put = (k, rx, ry2 = 0, rz = 0) => { const [px, py, pz] = PIV[k]; this.set(J[k], m1.multiplyMatrices(r, mat(px, py + y0, pz, rx, ry2, rz))); };
-      this.set(J.body, m1.multiplyMatrices(r, mat(0, 0, 0, w ? 0.03 : 0, sw * 0.05, Math.sin(t * 0.8 + sd) * 0.012)));
-      put('head', id === 'read' ? 0.32 : sit ? 0.2 + Math.sin(t * 0.6 + sd) * 0.1 : 0.05 + Math.sin(t * 0.5 + sd) * 0.06, Math.sin(t * 0.37 + sd * 3) * (id === 'read' ? 0.12 : 0.5));
-      const ts = id === 'toss' ? (cy < 0.18 ? Math.sin(cy / 0.18 * Math.PI) : 0) : 0, wv = id === 'wave' ? 1 : 0, ch = id === 'chat' ? Math.max(0, Math.sin(t * 1.3 + sd)) : 0, rd = id === 'read' ? 1 : 0, pl = id === 'play' ? 1 : 0;
-      put('armL', sw * 0.55 - rd * 1.15 - (sit ? 0.45 : 0) - pl * 0.95 - ch * 0.3, 0, -0.06 + (rd + pl) * 0.25 + pl * Math.sin(t * 2.4) * 0.14); put('armR', -sw * 0.55 - rd * 1.15 - (sit ? 0.4 : 0) - ts * 1.1 - wv * 2.6 - ch * 0.9 - pl * 0.95, 0, 0.06 - (rd + pl) * 0.25 + wv * (0.3 + Math.sin(t * 5) * 0.25) - pl * Math.sin(t * 2.4) * 0.14);
-      if (sit) { put('legL', 0); put('legR', 0); } else { put('legL', -sw * 0.5); put('legR', sw * 0.5); }
-    } }; this.acts.push(a); return a;
-  }
+  person(kind, x, z, ry, o = {}) { const a = this.people.actor(o.sit && kind === 'doamna' ? 'doamna_s' : kind, x, z, ry, o); this.acts.push(a); return a; } // o: { idle, walk: [[x, z], …], speed, sit, seat, y }
   bird(kind, path) { // uliu, pescăruș sau vrabie; path(t, dt, stare) întoarce {x,y,z,ry,roll,pitch,flap,s} sau null = ascuns
     const g = { hawk: hawkGeo, gull: gullGeo, sparrow: sparrowGeo }[kind](), J = [this.joint(g.body), this.joint(g.wl), this.joint(g.wr)], H = new T.Matrix4().makeScale(0, 0, 0), a = { update: (t, dt) => { const s = path(t, dt, a); if (!s) { for (const j of J) this.set(j, H); return; } const r = mat(s.x, s.y, s.z, s.pitch || 0, s.ry, s.roll || 0, s.s || 1), f = s.flap || 0; this.set(J[0], r); this.set(J[1], m1.multiplyMatrices(r, mat(kind === 'sparrow' ? -0.12 : -0.2, 0.06, kind === 'sparrow' ? 0.08 : 0.2, 0, 0, -f))); this.set(J[2], m1.multiplyMatrices(r, mat(kind === 'sparrow' ? 0.12 : 0.2, 0.06, kind === 'sparrow' ? 0.08 : 0.2, 0, 0, f))); } }; this.acts.push(a); return a;
   }
@@ -115,5 +61,5 @@ export class Life {
       J.l.forEach((j, i) => { const f = i < 2, s = i & 1 ? 1 : -1, ph = c.step + (f ? 0 : Math.PI * 0.75) + (s > 0 ? Math.PI : 0); this.set(j, m1.multiplyMatrices(r, mat(s * 0.19, 0.9, f ? 0.6 : -0.62, Math.sin(ph) * Math.min(0.75, 0.2 + (c.speed || 0) * 0.14) * (c.speed > 0.1 ? 1 : 0) - (k ? (f ? 0.5 : -0.4) * k : 0), 0, 0))); }); } });
   }
   update(t, dt) { for (const a of this.acts) a.update(t, dt); if (this.tex) this.tex.needsUpdate = true; }
-  dispose() { this.tex?.dispose(); this.mesh?.geometry.dispose(); this.mesh?.material.dispose(); this.mesh?.customDepthMaterial.dispose(); }
+  dispose() { this.people.dispose(); this.tex?.dispose(); this.mesh?.geometry.dispose(); this.mesh?.material.dispose(); this.mesh?.customDepthMaterial.dispose(); }
 }

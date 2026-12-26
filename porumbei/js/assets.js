@@ -1,7 +1,7 @@
 // Fotografiile jocului: se aduc o singură dată, se despachetează pe placa video și se refac dacă telefonul golește memoria.
 import * as T from '../vendor/three.module.min.js';
 
-const BASE = new URL('../img/', import.meta.url), blobs = new Map(), live = new Map();
+const BASE = new URL('../img/', import.meta.url), blobs = new Map(); export const live = new Map();
 export const progress = { n: 0, d: 0, on: null };
 export const opt = { half: false }; // telefoane slabe: texturi la jumătate de mărime
 const blob = name => { let p = blobs.get(name); if (p) return p; progress.n++; p = fetch(new URL(name, BASE)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(() => null).then(b => { progress.d++; if (!b) blobs.delete(name); progress.on?.(progress.d / progress.n); return b; }); blobs.set(name, p); return p; };
@@ -31,8 +31,22 @@ export async function photo(R, name, w, h, o = {}) {
   e = { tex: rt.texture, make, free: () => rt.dispose() }; live.set(name, e); if (!await make()) { live.delete(name); rt.dispose(); return null; } return rt.texture;
 }
 
+// Penele porumbeilor: patru planșe gri într-o poză (două pante, lumină, decupaj) și încă una cu dungile, pestrițul și umbra dintre bucăți.
+const PENE = pass('vec4 q(vec2 o){return texture2D(t,clamp(u,.0005,.9995)*.5+o);}void main(){gl_FragColor=vec4(q(vec2(0.)).r,q(vec2(.5,0.)).r,q(vec2(0.,.5)).r,q(vec2(.5)).r);}'); export const pene = { a: null, b: null };
+export async function feathers(R) {
+  if (pene.a) return; const n = opt.half ? 512 : 1024, o = { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping }, a = target(n, n, o), b = target(n, n, o); pene.a = a.texture; pene.b = b.texture;
+  const make = async () => { const [i, j] = await Promise.all([picture('pene.webp'), picture('penaj.webp')]); if (i) feed(R, i, [[PENE, a]]); if (j) feed(R, j, [[COPY, b]]); return !!i; }; live.set('pene', { make, free() { } }); await make();
+}
+
+// Un om: culoarea în stânga pozei; în dreapta, sus, cele două pante ale reliefului și, jos, decupajul părului.
+const OMC = pass('void main(){gl_FragColor=vec4(texture2D(t,vec2(u.x*.5,u.y)).rgb,texture2D(t,vec2(.5+u.x*.5,min(.501+u.y*.499,.999))).r);}'), OMN = pass('void main(){vec2 p=clamp(u,.002,.998);gl_FragColor=vec4(texture2D(t,vec2(.5+p.x*.25,p.y*.5)).r,texture2D(t,vec2(.75+p.x*.25,p.y*.5)).r,0.,1.);}');
+export async function human(R, k) {
+  const key = 'om-' + k; let x = live.get(key); if (x) return x.tex; const n = opt.half ? 512 : 1024, o = { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping }, a = target(n, n, o), b = target(n / 2, n / 2, o), make = async () => { const i = await picture(`om/${k}.webp`); if (i) feed(R, i, [[OMC, a], [OMN, b]]); return !!i; };
+  x = { tex: { a: a.texture, b: b.texture }, make, free: () => { a.dispose(); b.dispose(); } }; live.set(key, x); await make(); return x.tex;
+}
+
 // ---- podele: [latura în unități, rugozitate a, b] ----
-const FL = { iarba: [6.2, 0.717, -0.077, 0.17], alee: [6, 0.559, 0.186, 0.235], dale: [7.2, 1.182, -0.901, 0.15], istria: [6, 0.155, -0.142, 0.4], peron: [8, 0.62, 0, 0.27], beton: [5, 0.636, -0.26, 0.19], terasa: [9, 1.252, -0.825, 0.26], asfalt: [4, 0.519, 0.486, 0.085], pavele: [4.6, 0.697, -0.482, 0.165], zapada: [7, 0.991, -0.21, 0.82] };
+const FL = { iarba: [6.2, 0.717, -0.077, 0.17], alee: [2.7, 0.559, 0.186, 0.235], dale: [7.2, 1.182, -0.901, 0.15], istria: [6, 0.155, -0.142, 0.4], peron: [8, 0.62, 0, 0.27], beton: [5, 0.636, -0.26, 0.19], terasa: [9, 1.252, -0.825, 0.26], asfalt: [4, 0.519, 0.486, 0.085], pavele: [4.6, 0.697, -0.482, 0.165], zapada: [7, 0.991, -0.21, 0.82] };
 const floors = {}; export const floorOf = k => floors[k];
 async function needFloor(R, k) {
   if (floors[k]) return; const n = opt.half ? 512 : 1024, a = target(n, n), b = target(n / 2, n / 2), [w, r, s, m] = FL[k], make = async () => { const i = await picture(`tex/f-${k}.webp`); COL.uniforms.q.value.set(r, s); feed(R, i, [[COL, a], [REL, b]]); return !!i; };

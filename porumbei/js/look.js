@@ -1,7 +1,7 @@
 // Aspectul: materiale din fotografii, umbre moi, frunziș, iarbă, apă, vreme și post-procesare.
 import * as T from '../vendor/three.module.min.js';
 import { plume } from './textures.js';
-import { SCALES, stack, floorOf } from './assets.js';
+import { SCALES, stack, floorOf, pene } from './assets.js';
 import { PHOTO, UP } from './foto.js';
 
 const px = (r, g, b) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
@@ -100,22 +100,23 @@ export function floorMaterial(map, a, b, o = {}) { // în pânză griul din mijl
 const BIRD_V = `attribute vec3 aO;attribute vec4 aU,iA,iB,iC,iD,iE;
 vec2 ro(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 void bird(inout vec3 p,inout vec3 n){int t=int(aU.z+.5);
- if(t==2||t==3){float sd=t==2?-1.:1.,a=iB.y*(.7+.6*aU.x);vec3 o=aO,m=normalize(vec3(0.,1.,.4*cos(aU.y*3.14)));o.xy=ro(vec2(o.x*sd,o.y),a);o.x*=sd;m.xy=ro(m.xy,a);m.x*=sd;float k=t==3?max(iB.x,iE.y):iB.x;p=mix(p,vec3(sd*.17,.69,.12)+o,k);n=normalize(mix(n,m,k));}
+ if(t==2||t==3){float sd=t==2?-1.:1.,k=smoothstep(.05,.5,iB.x);vec3 c=vec3(sd*.13,.74,.1);if(t==3){float a=iE.y*1.3;p.xy=c.xy+ro(p.xy-c.xy,a);n.xy=ro(n.xy,a);}p=mix(p,c-vec3(0.,.1,.1),k);}
+ else if(t==9||t==10){float sd=t==9?-1.:1.,k=smoothstep(.04,.6,iB.x),a=iB.y*(.7+.6*aU.w);p.xy=ro(vec2(p.x*sd,p.y),a);p.x*=sd;n.xy=ro(vec2(n.x*sd,n.y),a);n.x*=sd;p=vec3(sd*.13,.74,.1)-vec3(0.,.1,.1)*(1.-k)+p*k;}
  else if(t==4){p=mix(p,aO,iB.z);}
- else if(t==5||t==6||t==8){float a=mix(t==6?iC.y:iC.x,1.35,iC.z),l=t==6?iE.w:iE.z;if(aU.y>.5){vec2 q=vec2(.03,-.02);p.yz=q+ro(p.yz-q,-a*.85);n.yz=ro(n.yz,-a*.85);}vec2 h=vec2(.36,-.02);p.yz=h+ro(p.yz-h,a);n.yz=ro(n.yz,a);p.y=p.y*(1.+iE.x*2.6)+l+iC.z*.13;if(t==8)p*=step(.5,iD.y);return;}
- if(t==7)p.y=1.075+(p.y-1.075)*(1.-iC.w*.92);
- if(t<2||t==7){float w=t==0?smoothstep(.66,.99,p.y+(p.z-.2)*.3):1.,h=t==0?smoothstep(.9,1.02,p.y):1.;
-  float pf=t==0?smoothstep(.6,.76,p.y)*(1.-smoothstep(.88,1.,p.y)):0.;p+=n*pf*iA.w*.06;
+ else if(t==5||t==6||t==8||t>11){bool q6=t==6||t==13;float a=mix(q6?iC.y:iC.x,1.35,iC.z),l=q6?iE.w:iE.z;if(aU.w>.5){vec2 q=vec2(.03,-.07);p.yz=q+ro(p.yz-q,-a*.85);n.yz=ro(n.yz,-a*.85);}vec2 h=vec2(.34,-.07);p.yz=h+ro(p.yz-h,a);n.yz=ro(n.yz,a);p.y=p.y*(1.+iE.x*2.6)+l+iC.z*.13;if(t==8)p*=step(.5,iD.y);return;}
+ if(t==7)p.y=1.057+(p.y-1.057)*(1.-iC.w*.92);
+ if(t<2||t==7){float s=t==0?aU.w:0.,w=1.-smoothstep(.36,.66,s),h=1.-smoothstep(.1,.36,s);
+  float pf=t==0?smoothstep(.2,.36,s)*(1.-smoothstep(.46,.64,s)):0.;p+=n*pf*iA.w*.034;
   vec2 q=vec2(1.,.33);float a=h*iA.y*.3;p.yz=q+ro(p.yz-q,a);n.yz=ro(n.yz,a);
   a=w*iA.y*.7;q=vec2(.7,.17);p.yz=q+ro(p.yz-q,a);n.yz=ro(n.yz,a);
   a=w*iA.x;vec2 c=vec2(0.,.24);p.zx=c.yx+ro(p.zx-c.yx,a);n.zx=ro(n.zx,a);p.z+=w*iA.z;}
  vec2 h=vec2(.4,-.02);p.yz=h+ro(p.yz-h,iB.w);n.yz=ro(n.yz,iB.w);p.xy=vec2(0.,.4)+ro(p.xy-vec2(0.,.4),iD.w);n.xy=ro(n.xy,iD.w);p.y+=iE.x;}`;
-// Penajele: corp, cap, dungi, zone deschise + [irizație, dungi, pestriț, pete albe]
+// Penajele: scutul aripii, gâtul, dungile, zonele deschise, penele de zbor, burta + [irizație, dungi, pestriț, pete albe]
 export const PLUMAGE = [
-  { name: 'gri cu dungi', c: ['#8c98ab', '#4a566c', '#262b36', '#cdd3da'], k: [1, 1, 0, 0] }, { name: 'argintiu', c: ['#b9c1ce', '#7f8a9d', '#4c515e', '#eceef1'], k: [0.8, 1, 0, 0] },
-  { name: 'negru', c: ['#383c49', '#262936', '#181a21', '#555a68'], k: [1, 0, 0, 0] }, { name: 'roșcat', c: ['#bf9f94', '#8e4638', '#93402f', '#eadbd3'], k: [0.45, 1, 0, 0] },
-  { name: 'alb', c: ['#eceae6', '#f3f1ee', '#cfcecf', '#ffffff'], k: [0.1, 0, 0, 0] }, { name: 'pestriț', c: ['#7d89a0', '#434f66', '#242934', '#c3cad4'], k: [1, 1, 1, 0] },
-  { name: 'bălțat', c: ['#7f8ba0', '#4a566c', '#282d38', '#ffffff'], k: [0.8, 0, 0, 1] }, { name: 'cafeniu', c: ['#94715d', '#61463a', '#402d25', '#cbb39f'], k: [0.5, 1, 0.4, 0] }];
+  { name: 'gri cu dungi', c: ['#9fa3aa', '#4a4e57', '#262427', '#dcdcdb', '#575350', '#7b808a'], k: [1, 1, 0, 0] }, { name: 'argintiu', c: ['#c6c7c7', '#8b8b8e', '#5f5650', '#efeeeb', '#918b85', '#b4b5b6'], k: [0.8, 1, 0, 0] },
+  { name: 'negru', c: ['#39373a', '#2a292d', '#1c1b1e', '#605e63', '#2f2c2c', '#454349'], k: [1, 0, 0, 0] }, { name: 'roșcat', c: ['#c4b3ab', '#7a463b', '#8b4433', '#eadfd8', '#b3a59d', '#a98d83'], k: [0.45, 1, 0, 0] },
+  { name: 'alb', c: ['#e3e2df', '#e8e7e4', '#d8d6d2', '#f3f2ef', '#dcdad5', '#e6e5e2'], k: [0.12, 0, 0, 0] }, { name: 'pestriț', c: ['#b3b5b8', '#454952', '#2b292b', '#dfdfde', '#524e4b', '#6f747d'], k: [1, 1, 1, 0] },
+  { name: 'bălțat', c: ['#8f939b', '#3f434c', '#2a282b', '#efeeec', '#4f4b49', '#6e737c'], k: [0.8, 0.6, 0, 1] }, { name: 'cafeniu', c: ['#a58b77', '#5c4438', '#402c23', '#d3bfac', '#6b5447', '#8c7262'], k: [0.5, 1, 0.5, 0] }];
 export const RINGS = [null, { name: 'roșu', c: '#e8303a' }, { name: 'galben', c: '#ffd21f' }, { name: 'albastru', c: '#2f7bff' }, { name: 'verde', c: '#2fc25a' }];
 const PU = { uP: { value: PLUMAGE.flatMap(p => p.c.map(c => new T.Color(c))) }, uK: { value: PLUMAGE.map(p => new T.Vector4(...p.k)) }, uR: { value: RINGS.map(r => new T.Color(r?.c || '#000')) } };
 export function birdMaterial(depth) {
@@ -123,40 +124,65 @@ export function birdMaterial(depth) {
   if (depth) return D(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }));
   const m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.7, metalness: 0 }); m.customProgramCacheKey = () => 'bird';
   m.onBeforeCompile = s => {
-    use(s, 'uL', 'uLS', 'uWet'); Object.assign(s.uniforms, PU, { uF: { value: plume() } });
-    s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vO,vON,vLa;varying vec2 vU;flat varying vec4 vI;flat varying int vT;uniform sampler2D uL;uniform float uLS;\n' + BIRD_V],
-      ['beginnormal_vertex', 'vec3 objectNormal=normal,bp=position;bird(bp,objectNormal);'], ['begin_vertex', 'vec3 transformed=bp;vO=position;vON=normal;vU=aU.xy;vT=int(aU.z+.5);vI=vec4(iD.xyz,iB.x);vLa=texture2D(uL,instanceMatrix[3].xz/uLS+.5).rgb*2.*exp(-max(instanceMatrix[3].y-2.,0.)*.2);vLa=mix(vLa,vec3(dot(vLa,vec3(.4,.4,.2))),.45);']]);
-    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vO,vON,vLa;varying vec2 vU;flat varying vec4 vI;flat varying int vT;uniform vec3 uP[32],uR[5];uniform vec4 uK[8];uniform sampler2D uF;uniform float uWet;float gR,gI,gBk;vec2 gH;' + NOISE],
+    use(s, 'uL', 'uLS', 'uWet', 'uAV'); Object.assign(s.uniforms, PU, { uF: { get value() { return pene.a; } }, uG: { get value() { return pene.b; } } });
+    s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vO,vLa,vW;varying vec3 vU;flat varying vec4 vI;flat varying int vT;uniform sampler2D uL;uniform float uLS;\n' + BIRD_V],
+      ['beginnormal_vertex', 'vec3 objectNormal=normal,bp=position;bird(bp,objectNormal);'], ['begin_vertex', 'vec3 transformed=bp;vO=position;vU=aU.xyw;vT=int(aU.z+.5);vI=vec4(iD.xyz,iB.x);vW=(modelMatrix*instanceMatrix*vec4(bp,1.)).xyz;vLa=texture2D(uL,instanceMatrix[3].xz/uLS+.5).rgb*2.*exp(-max(instanceMatrix[3].y-2.,0.)*.2);']]);
+    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vO,vLa,vW;varying vec3 vU;flat varying vec4 vI;flat varying int vT;uniform vec3 uP[48],uR[5];uniform vec4 uK[8];uniform sampler2D uF,uG;uniform float uWet;float gR,gI,gAO;vec3 gS;vec2 gH;' + NOISE + SKYVIS],
       ['color_fragment', `
-      {int pl=int(vI.x+.5);vec3 cB=uP[pl*4],cH=uP[pl*4+1],cD=uP[pl*4+2],cL=uP[pl*4+3],c=cB;vec4 K=uK[pl];gR=.72;gI=0.;gH=vec2(0.);gBk=0.;float sd=vI.z*17.3;
-      vec3 o=vO;float pied=K.w>0.?smoothstep(.47,.53,vn(vec2(o.z*3.1+sd,o.y*3.3-sd)+abs(o.x)*1.5)):0.;
-      if(vT==0){vec3 n=abs(normalize(vON));float f=-o.z*.85+(1.1-o.y)*.75,gs=o.y*.85-o.z*.75,w=smoothstep(.4,.8,n.x);
-        vec4 A=texture2D(uF,vec2(o.x/.33,f/.42)),B=texture2D(uF,vec2(gs/.33,f/.42)),X=mix(A,B,w);float head=smoothstep(.84,.97,o.y),fine=.72-.36*head-.12*smoothstep(.3,.6,o.z*2.);
-        c=mix(cB,cL,smoothstep(.56,.32,o.y)*.55);c=mix(c,cL,smoothstep(-.16,-.3,o.z)*smoothstep(.46,.52,o.y)*(K.x>.7?.9:.3));
-        float nk=smoothstep(.6,.72,o.y);c=mix(c,mix(cB,cH,.55),nk*.8);c=mix(c,cH,head);c=mix(c,vec3(.93),pied*(1.-head*.4));
-        c*=mix(1.,X.b*2.,fine);vec2 sl=(X.rg*2.-1.)*fine;gH=-(sl.x*mix(vec2(dFdx(o.x),dFdy(o.x)),vec2(dFdx(gs),dFdy(gs)),w)+sl.y*vec2(dFdx(f),dFdy(f)))*1.25;
-        gI=nk*(1.-smoothstep(.9,.99,o.y))*K.x*(1.-pied);gR=mix(.78,.5,gI);}
-      else if(vT==2||vT==3){float arm=.42,N=vU.x<arm?vU.x/arm*7.:7.+(vU.x-arm)/(1.-arm)*9.,f=fract(N)-.5,v=vU.y,id=floor(N);
-        if(v>1.-f*f*(vU.x<arm?.22:.5))discard;
-        float cov=1.-smoothstep(.4,.46,v+(vU.x<arm?0.:.14)),pr=smoothstep(arm-.04,arm+.12,vU.x);vec4 X=texture2D(uF,vec2(vU.x*2.1,v*1.05));
-        c=mix(cB,cL,.22*(1.-pr)*smoothstep(.0,.3,v));c=mix(c,cD,pr*smoothstep(.12,.7,v)*.9);
-        float b=(smoothstep(.56,.59,v)*(1.-smoothstep(.69,.72,v))+smoothstep(.83,.86,v)*(1.-smoothstep(.95,.98,v)))*(1.-pr);c=mix(c,cD,b*K.y);
-        if(K.z>0.){vec2 q=vec2(vU.x*17.,v*8.);q.x+=mod(floor(q.y),2.)*.5;vec2 z=fract(q)-.5;c=mix(c,cD,step(h21(floor(q)+floor(vI.z*50.)),.35+.4*K.z)*smoothstep(.42,.3,length(z*vec2(1.,1.2)))*(1.-pr)*step(v,.8));}
-        c=mix(c,vec3(.93),pied);
-        float aw=min(1.,fwidth(N)*1.6),ed=1.-smoothstep(.41-aw*.3,.5,abs(f))*(1.-aw*.8),sh=smoothstep(.055,.02,abs(f))*(1.-aw),far=(1.-aw)/(1.+vViewPosition.z*vViewPosition.z*.012);
-        float fl=mix(1.,(.8+.24*(f+.5))*(.55+.45*ed)+.1*sh+.05*sin(v*150.+abs(f)*60.)*far,.35+.65*far);c*=mix(fl,X.b*2.,cov);
-        gH=-(X.rg*2.-1.).x*cov*vec2(dFdx(vU.x),dFdy(vU.x))*.4+vec2(dFdx(f),dFdy(f))*(1.-cov)*.006*far;
-        if(vI.w>.5&&!gl_FrontFacing){c=mix(c,mix(cL,vec3(.95),.35),.72*(1.-.5*pr*smoothstep(.6,1.,v)))*(.7+.3*ed);gBk=1.;}gR=.62;}
-      else if(vT==4){float N=vU.x*12.,f=fract(N)-.5,v=vU.y;if(v>1.-f*f*.16)discard;float ed=smoothstep(.5,.4,abs(f)),far=1./(1.+vViewPosition.z*vViewPosition.z*.012);
-        c=mix(cB,cL,.15);c=mix(c,cL,smoothstep(.66,.7,v)*(1.-smoothstep(.75,.78,v))*.6);c=mix(c,cD,smoothstep(.77,.8,v)*max(K.x,.4)*(1.-smoothstep(.97,1.,v)*.4));c=mix(c,vec3(.93),pied);c*=mix(1.,(.62+.38*ed)*(.9+.2*(f+.5))+.08*smoothstep(.05,.02,abs(f)),.3+.7*far);if(!gl_FrontFacing)c*=.85;gR=.65;}
-      else if(vT==8){c=uR[int(vI.y+.5)];gR=.25;}
-      else{c=vColor;gR=vT==7?.06:vT==1?.42:.55;}
-      c*=.93+.14*vI.z;diffuseColor.rgb=c;if(uWet>0.&&vT!=7){diffuseColor.rgb*=1.-.22*uWet;gR*=1.-.45*uWet;}}`],
+      {int pl=int(vI.x+.5);vec3 cS=uP[pl*6],cN=uP[pl*6+1],cD=uP[pl*6+2],cL=uP[pl*6+3],cF=uP[pl*6+4],cB=uP[pl*6+5],c=cS;vec4 K=uK[pl];gR=.82;gI=0.;gH=vec2(0.);gS=vec3(.022);gAO=1.;float sd=vI.z*17.3;
+      vec4 X=texture2D(uF,vU.xy);vec3 G=texture2D(uG,vU.xy).rgb;float l=X.b*2.,rg=l-.95;bool pana=vT==0||vT==2||vT==3||vT==4||vT>8;vec3 o=vO;
+      if(vT==2||vT==3||vT==4||vT==9||vT==10){if(X.a<.45)discard;}
+      float fl=smoothstep(.02,.45,G.r),ba=smoothstep(.5+.12*(vI.z-.5),.86,G.r)*K.y,ck=smoothstep(.3,.75,G.g+rg*.25)*K.z;
+      float pied=K.w>0.?smoothstep(.49,.52,vn(vec2(o.z*3.3+sd,o.y*3.1-sd)+abs(o.x)*1.6)+rg*.12):0.;
+      if(vT==0){float s=vU.z,x=(vU.x*1024.-2.)/508.,n1=vn(vec2(o.z,o.y)*9.+sd)-.5,q=s+rg*.05+n1*.02;
+        float man=smoothstep(.505,.545,q+x*.02)*(1.-smoothstep(.42,.56,x+n1*.1)),be=smoothstep(.56,.76,q),hd=1.-smoothstep(.2,.36,q+.04*n1);
+        c=mix(cN,cB,be);c=mix(c,mix(cN,cB,.62),hd);c=mix(c,cS*.96,man);c=mix(c,cD,ck*man*smoothstep(.55,.62,s));c=mix(c,cL,smoothstep(.83,.87,q)*(1.-smoothstep(.3,.5,x))*(K.x>.4?.85:.3));
+        c=mix(c,cL,pied*(1.-hd*.3));gI=smoothstep(.2,.32,s)*(1.-smoothstep(.5,.6,q))*K.x*(1.-pied);}
+      else if(vT==2||vT==3||vT==9||vT==10){float big=smoothstep(.38,.2,vU.z);
+        c=mix(cS,cF,fl);c=mix(c,cD,max(ba,ck));c=mix(c,cL,pied);
+        if(vT>8&&!gl_FrontFacing){float u=vU.z,v=(vU.y*1024.-668.)/176.;c=mix(mix(cL,cS,.4),cF,.5*smoothstep(.42,1.,v)*(.35+.65*smoothstep(.3,.7,u)));l=mix(1.,l,.5);X.xy=1.-X.xy;}}
+      else if(vT==4){float v=vU.z;c=mix(mix(cB,cS,.2),cL,smoothstep(.62,.7,v)*(1.-ba)*.12);c=mix(c,cD,smoothstep(.3,.8,G.r)*max(K.y,step(K.w,.5)*.55)*(pl==3?0.:1.));c=mix(c,cL,pied);if(!gl_FrontFacing){c=mix(c,cB,.4);X.xy=1.-X.xy;}}
+      else if(vT>11){c=mix(cL*.92,cB,smoothstep(.17,.3,vO.y+rg*.04));gAO=.5+.5*smoothstep(.32,.18,vO.y);}
+      if(pana){c*=l*(.94+.12*vI.z);gH=(X.xy*2.-1.);if(vT<5)gAO=mix(max(G.b,.08),1.,vT==0?0.:vI.w);}
+      else if(vT==8){c=uR[int(vI.y+.5)];gR=.3;gS=vec3(.05);}
+      else if(vT==7){float r=vU.x+(vn(o.yz*900.)-.5)*.04;c=mix(vec3(.62,.13,.03),vec3(.3,.028,.012),smoothstep(.42,.86,r));c=mix(vec3(.004),c,smoothstep(.4,.45,r));c*=1.-.9*smoothstep(.8,.94,r);gR=.05;gS=vec3(.05);}
+      else if(vT==5||vT==6){c=vColor;vec2 f=vec2(abs(o.x)-.088,o.z+.066);float toe=step(.5,vU.z),h=toe>.5?length(f):o.y,k=h*(toe>.5?105.:84.),w=abs(fract(k+vn(vec2(o.x*50.,o.z*50.)+o.y*9.)*.6)-.5)*2.,br=smoothstep(.55,.98,w),nz=vn(vec2(o.y*70.+o.x*40.,o.z*70.));c=mix(c,vec3(.42,.2,.2),br*.32)*(.7+.5*nz)*(1.-.25*smoothstep(.06,.0,o.y));gR=.5;gS=vec3(.035);
+        float dh=-br*.0011;gH=vec2(-dh,1.);}
+      else{c=vColor*(.86+.28*vn(o.zy*140.));gR=.4;gS=vec3(.045);}
+      diffuseColor.rgb=c;gAO*=aoAt(vW+vec3(0.,.12,0.));if(uWet>0.&&vT!=7){diffuseColor.rgb*=1.-.22*uWet;gR*=1.-.4*uWet;}}`],
       ['roughnessmap_fragment', 'float roughnessFactor=gR;'],
       ['normal_fragment_maps', `@
-      if(vT!=1&&vT!=7){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(gH.x*r1+gH.y*r2);normal=normalize(abs(dt)*normal-g);}
-      if(gI>0.){float v=abs(dot(normal,normalize(vViewPosition))),q=v*2.3+(vO.y-.8)*3.4+vO.x*1.3+.35*sin(vO.y*23.+vO.x*9.);vec3 ir=mix(vec3(.05,.42,.27),vec3(.4,.1,.42),smoothstep(.55,1.75,q));ir=mix(vec3(.08,.4,.55),ir,smoothstep(.1,.6,q));diffuseColor.rgb=mix(diffuseColor.rgb,ir*(.3+.75*dot(diffuseColor.rgb,vec3(.5))+.35*(1.-v)),gI*.72);}`],
-      ['emissivemap_fragment', '{float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*(rm*.13+vLa*.8);}']]);
+      if(vT!=1&&vT!=7&&vT!=8){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
+        if(gH.y==1.){float dt=dot(sx,r1);vec3 g=sign(dt)*(dFdx(gH.x)*r1+dFdy(gH.x)*r2);normal=normalize(abs(dt)*normal-g);}
+        else{vec2 a=dFdx(vU.xy),b=dFdy(vU.xy);vec3 tt=r1*a.x+r2*b.x,bb=r1*a.y+r2*b.y;normal=normalize(normal-tt/max(length(tt),1e-9)*gH.x*1.1-bb/max(length(bb),1e-9)*gH.y*1.1);}}
+      if(gI>0.){float v=max(dot(normal,normalize(vViewPosition)),0.),q=(1.-v)*1.15+(vU.z-.3)*3.2+.3*(vn(vO.zy*16.)-.5);vec3 ir=mix(vec3(.05,.36,.2),vec3(.3,.08,.34),smoothstep(.25,.85,q));ir=mix(ir,vec3(.1,.1,.14),smoothstep(.95,1.5,q));gI*=.45+.75*vn(vO.zy*vec2(9.,11.)+vI.z*9.);diffuseColor.rgb=mix(diffuseColor.rgb,ir*.3,gI*.3);gS=mix(gS,mix(ir,vec3(.12),.22)*.42,gI);}`],
+      ['lights_physical_fragment', '@\nmaterial.specularColor=gS;if(gI>0.)material.roughness=mix(material.roughness,.52,min(gI,1.));'], ['aomap_fragment', OCC],
+      ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*vLa*.9;']]);
+  };
+  return m;
+}
+
+// ---- oameni ----
+const MAN_V = `attribute float aB;attribute vec2 aWt,aN,aM;uniform highp sampler2D uJ;uniform float uRow;uniform vec3 uLo,uSz;
+mat4 os(float b){int c=int(b+.5)*3,r=int(uRow+.5);vec4 x=texelFetch(uJ,ivec2(c,r),0),y=texelFetch(uJ,ivec2(c+1,r),0),z=texelFetch(uJ,ivec2(c+2,r),0);return mat4(x.x,y.x,z.x,0.,x.y,y.y,z.y,0.,x.z,y.z,z.z,0.,x.w,y.w,z.w,1.);}
+mat4 oase(){float a=mod(aB,32.),b=mod(floor(aB/32.),32.),c=floor(aB/1024.);return os(a)*aWt.x+os(b)*aWt.y+os(c)*max(0.,1.-aWt.x-aWt.y);}
+vec3 dez(vec2 e){vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);return normalize(n);}\n`;
+export function peopleDepth(u) { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); m.customProgramCacheKey = () => 'omD'; m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = patch(s.vertexShader, [['common', '@\n' + MAN_V], ['begin_vertex', 'vec3 transformed=(oase()*vec4(position*uSz+uLo,1.)).xyz;']]); }; return m; }
+export function peopleMaterial(u) {
+  const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.8, metalness: 0 }); m.customProgramCacheKey = () => 'om';
+  m.onBeforeCompile = s => {
+    use(s, 'uL', 'uLS', 'uWet', 'uSnow', 'uAV', 'uA', 'uB', 'uS'); Object.assign(s.uniforms, u);
+    s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vW;varying vec2 vU;varying float vAO;flat varying int vK;' + MAN_V], ['beginnormal_vertex', 'mat4 om=oase();vec3 objectNormal=mat3(om)*dez(aN);'], ['begin_vertex', 'vec3 transformed=(om*vec4(position*uSz+uLo,1.)).xyz;vW=transformed;vU=uv;vAO=aM.x/255.;vK=int(aM.y+.5);']]);
+    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vW;varying vec2 vU;varying float vAO;flat varying int vK;uniform sampler2D uC,uN;uniform mediump sampler2DArray uA,uB;uniform float uWet,uSnow,uK;float gR,gAO,gF;vec2 gH;' + LAMP + NOISE + SKYVIS],
+      ['color_fragment', `{vec4 t=texture2D(uC,vU);if(vK==3){float a=t.a;if(a<.42)discard;}vec3 c=t.rgb*t.rgb*(.32+.68*t.rgb)*1.02;gH=texture2D(uN,vU).rg*2.-1.;gF=0.;gAO=mix(.3,1.,vAO)*vAO+.06;
+        if(vK==1){vec3 q=vec3(vU*uK/.55,14.);vec4 w=texture(uA,q);gH+=(texture(uB,q).rg*2.-1.)*.55;c*=.55+.9*w.g*w.g;gR=.86;gF=.55;}
+        else if(vK==0){gR=.5;}else if(vK==2){gR=clamp(.62-.3*dot(c,vec3(.6)),.3,.62);}else if(vK==3){gR=.52;gF=.15;}else{gR=.06;}
+        diffuseColor.rgb=c;gAO*=aoAt(vW+vec3(0.,.15,0.));if(uWet>0.){diffuseColor.rgb*=1.-.3*uWet;gR*=1.-.4*uWet;}}`],
+      ['roughnessmap_fragment', 'float roughnessFactor=gR;'],
+      ['normal_fragment_maps', `@
+      if(vK!=4){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);vec2 a=dFdx(vU),b=dFdy(vU);vec3 tt=r1*a.x+r2*b.x,bb=r1*a.y+r2*b.y;normal=normalize(normal-tt/max(length(tt),1e-9)*gH.x-bb/max(length(bb),1e-9)*gH.y);}`],
+      ['lights_physical_fragment', '@\nif(vK==3)material.specularColor=vec3(.013);if(vK==0)material.specularColor=vec3(.028);'], ['aomap_fragment', OCC],
+      ['emissivemap_fragment', 'float fz=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*(lampAt(vW)*.9+gF*fz*gAO*.35);']]);
   };
   return m;
 }

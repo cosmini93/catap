@@ -3,7 +3,8 @@ import * as T from '../vendor/three.module.min.js';
 import { World, NEED } from './maps.js';
 import { Post, Mirror3, U, clock } from './look.js';
 import { panorama, lightFrom } from './foto.js';
-import { photo, needFloors, materials, release, restore, opt, progress } from './assets.js';
+import { need as people } from './oameni.js';
+import { photo, needFloors, materials, feathers, release, restore, opt, progress } from './assets.js';
 
 // d = densitatea de pixeli, px = câți pixeli cel mult, s = umbre, g = iarbă și vreme, near = până unde se văd porumbeii în detaliu
 export const TIERS = [{ d: 1, px: 9e5, s: 1024, g: 0.3, near: 5 }, { d: 1.5, px: 1.5e6, s: 1536, g: 0.6, near: 7 }, { d: 1.75, px: 2e6, s: 2048, g: 1, near: 9, post: 1 }, { d: 2, px: 3e6, s: 2048, g: 1, near: 12, post: 1, rich: 1 }];
@@ -18,10 +19,10 @@ export class Stage {
   // Fotografiile unei hărți: împrejurimile, umbrirea calculată dinainte, pavajele și materialele. on(0…1) spune cât a venit.
   need(id, on) {
     const R = this.R, W = NEED[id], flat = { full: true, o: { generateMipmaps: false, minFilter: T.LinearFilter, wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping } }; opt.half ||= this.q < 1; const n0 = progress.n, d0 = progress.d; progress.on = () => on?.((progress.d - d0) / Math.max(1, progress.n - n0));
-    return this.got[id] ||= Promise.all([panorama(R, id), photo(R, `ao/${id}-v.webp`, 1024, 512, flat), photo(R, `ao/${id}-g.webp`, 1024, 1024, flat), needFloors(R, W.f), materials(R, W.m)]).then(([pano, vol, jos]) => { this.pics[id] = { pano, vol, jos }; });
+    return this.got[id] ||= Promise.all([panorama(R, id), photo(R, `ao/${id}-v.webp`, 1024, 512, flat), photo(R, `ao/${id}-g.webp`, 1024, 1024, flat), needFloors(R, W.f), materials(R, W.m), feathers(R), people(R, W.p)]).then(([pano, vol, jos]) => { this.pics[id] = { pano, vol, jos }; });
   }
   ready(id) { return !!this.pics[id]; }
-  drop(id) { if (!this.pics[id]) return; delete this.pics[id]; delete this.got[id]; const keep = NEED[this.world.id].f; release([`pano/${id}.webp`, `ao/${id}-v.webp`, `ao/${id}-g.webp`, ...NEED[id].f.filter(k => !keep.includes(k)).map(k => 'f-' + k)]); }
+  drop(id) { if (!this.pics[id]) return; delete this.pics[id]; delete this.got[id]; const N = NEED[this.world.id]; release([`pano/${id}.webp`, `ao/${id}-v.webp`, `ao/${id}-g.webp`, ...NEED[id].f.filter(k => !N.f.includes(k)).map(k => 'f-' + k), ...NEED[id].p.filter(k => !N.p.includes(k)).map(k => 'om-' + k)]); }
   size() { const w = innerWidth, h = innerHeight, t = this.t; this.dpr = Math.min(devicePixelRatio || 1, t.d, Math.sqrt(t.px / (w * h || 1))); this.R.setPixelRatio(this.dpr); this.R.setSize(w, h, false); if (t.post) this.post.size(w * this.dpr, h * this.dpr); if (t.rich) this.mir.size(w * this.dpr, h * this.dpr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   quality(v) { this.q = Math.max(0, Math.min(3, v)); if (this.q > 1 && !this.post.ok) this.q = 1; const t = this.t = TIERS[this.q], S = this.sun.shadow; if (S.mapSize.x !== t.s) { S.mapSize.set(t.s, t.s); S.map?.dispose(); S.map = null; } this.post.rich = !!t.rich; this.world?.detail(t.g); this.size(); return this.q; }
   env() { this.envRT?.dispose(); this.envRT = lightFrom(this.R, this.world.photo); this.scene.environment = this.envRT.texture; }
