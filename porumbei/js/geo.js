@@ -91,3 +91,9 @@ export function prism(pts, len, cap = true) {
   if (cap) { const F = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(...p)), []); for (const s of [1, -1]) { const k = P.length / 3; for (const p of pts) { P.push(...p, s * h); N.push(0, 0, s); } for (const [a, b, c] of F) I.push(k + a, ...(s > 0 ? [k + b, k + c] : [k + c, k + b])); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 }
+// Tablă ondulată ca la containere: perete drept, cu fața spre +z, n cute adânci de d. Poza se întinde pe tot peretele.
+export function corrug(w, h, n, d) {
+  const q = w / n, L = [], P = [], N = [], U = [], I = []; for (let i = 0; i < n; i++) L.push([i * q, 0], [i * q + q * 0.3, 0], [i * q + q * 0.5, -d], [i * q + q * 0.8, -d]); L.push([w, 0]);
+  for (let i = 0; i < L.length - 1; i++) { const [a, y] = L[i], [b, z] = L[i + 1], l = Math.hypot(b - a, z - y), k = P.length / 3; P.push(a - w / 2, -h / 2, y, b - w / 2, -h / 2, z, b - w / 2, h / 2, z, a - w / 2, h / 2, y); for (let j = 0; j < 4; j++) N.push((y - z) / l, 0, (b - a) / l); U.push(a / w, 0, b / w, 0, b / w, 1, a / w, 1); I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}

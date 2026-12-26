@@ -1,13 +1,12 @@
 // Aspectul: materiale din fotografii, umbre moi, frunziș, iarbă, apă, vreme și post-procesare.
 import * as T from '../vendor/three.module.min.js';
-import { plume } from './textures.js';
 import { SCALES, stack, floorOf, pene } from './assets.js';
 import { PHOTO, UP } from './foto.js';
 
 const px = (r, g, b) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
 export const BLACK = px(0, 0, 0), WHITE = px(255, 255, 255), clock = { value: 0 };
 // Valori comune tuturor materialelor; se schimbă o singură dată, la încărcarea hărții.
-export const U = { uT: clock, uL: { value: BLACK }, uLS: { value: 60 }, uWet: { value: 0 }, uSnow: { value: 0 }, uGlow: { value: 0.6 }, uRT: { value: BLACK }, uRM: { value: new T.Matrix4() }, uRO: { value: 0 }, uRain: { value: 0 }, uA: { value: null }, uB: { value: null }, uS: { value: SCALES }, uAV: { value: WHITE }, uAG: { value: WHITE }, ...UP };
+export const U = { uT: clock, uL: { value: BLACK }, uLS: { value: 60 }, uWet: { value: 0 }, uSnow: { value: 0 }, uUz: { value: 0 }, uGlow: { value: 0.6 }, uRT: { value: BLACK }, uRM: { value: new T.Matrix4() }, uRO: { value: 0 }, uRain: { value: 0 }, uA: { value: null }, uB: { value: null }, uS: { value: SCALES }, uAV: { value: WHITE }, uAG: { value: WHITE }, ...UP };
 export const bind = () => { U.uA.value = stack.a; U.uB.value = stack.b; };
 export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
@@ -41,7 +40,7 @@ export function worldMaterial(o = {}) { // o.prop = obiecte mici, instanțiate s
   const m = new T.MeshStandardMaterial({ vertexColors: true, side: o.prop ? T.FrontSide : T.DoubleSide, roughness: 0.85, metalness: 0 }), K = o.prop ? o.k || 3 : 1;
   m.customProgramCacheKey = () => 'world' + (o.prop ? 'p' + K : '');
   m.onBeforeCompile = s => {
-    use(s, 'uT', 'uA', 'uB', 'uS', 'uL', 'uLS', 'uWet', 'uSnow', 'uGlow', 'uAV');
+    use(s, 'uT', 'uA', 'uB', 'uS', 'uL', 'uLS', 'uWet', 'uSnow', 'uUz', 'uGlow', 'uAV');
     s.vertexShader = patch(s.vertexShader, [['common', '@\nattribute float mat;varying float vM;varying vec3 vP,vWN,vW;uniform float uT;'],
       ['begin_vertex', `@\nvM=mat;vP=transformed;vWN=normal;${o.prop ? '' : 'if(mat>6.9&&mat<7.2){float k=clamp((4.75-position.y)/3.5,0.,1.);transformed.z+=sin(uT*1.7+position.x*1.3+position.y*.8)*.16*k;}'}
       {vec4 w=vec4(transformed,1.);
@@ -49,15 +48,16 @@ export function worldMaterial(o = {}) { // o.prop = obiecte mici, instanțiate s
       w=instanceMatrix*w;
       #endif
       vW=(modelMatrix*w).xyz;}`]]);
-    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying float vM;varying vec3 vP,vWN,vW;uniform mediump sampler2DArray uA,uB;uniform float uS[16];uniform float uWet,uSnow,uGlow;float gR,gMe,gE,gAO;vec3 gN;' + LAMP + NOISE + SKYVIS],
+    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying float vM;varying vec3 vP,vWN,vW;uniform mediump sampler2DArray uA,uB;uniform float uS[16];uniform float uWet,uSnow,uGlow,uUz;float gR,gMe,gE,gAO;vec3 gN;' + LAMP + NOISE + SKYVIS],
       ['color_fragment', `@
       {vec3 gn=normalize(vWN);${o.prop ? '' : 'if(!gl_FrontFacing)gn=-gn;'}vec3 n=abs(gn);int t=int(vM+.5);bool sw=vM-float(t)>.1;
       vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 u,ux,uy;int ax;
       if(n.y>=max(n.x,n.z)){u=vP.xz;ux=dx.xz;uy=dy.xz;ax=1;}else if(n.x>n.z){u=vP.zy;ux=dx.zy;uy=dy.zy;ax=0;}else{u=vP.xy;ux=dx.xy;uy=dy.xy;ax=2;}
-      float mv=vn(u*.37+float(t)*3.)*.6+vn(u*1.4+7.)*.4;if(sw){u=u.yx;ux=ux.yx;uy=uy.yx;}
+      float mv=vn(u*.37+float(t)*3.)*.6+vn(u*1.4+7.)*.4;vec2 w0=u;if(sw){u=u.yx;ux=ux.yx;uy=uy.yx;}
       float sc=uS[t]*${K.toFixed(1)};vec4 tx=textureGrad(uA,vec3(u*sc,float(t)),ux*sc,uy*sc);vec2 g=textureGrad(uB,vec3(u*sc,float(t)),ux*sc,uy*sc).rg*2.-1.;if(sw)g=g.yx;
       gN=gn+(ax==1?vec3(g.x,0.,g.y):ax==0?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.));vec3 c=diffuseColor.rgb;if(t!=6)c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.8)*(.74+.42*mv);
       diffuseColor.rgb=c*tx.rgb*tx.rgb*2.;gR=clamp(tx.a+(mv-.5)*.2,.05,1.);gMe=t==13?.72:0.;gE=t==6?uGlow:0.;
+      ${o.prop ? '' : `if(uUz>0.&&t==4){vec4 q=textureGrad(uA,vec3(w0*.55,13.),ux*.55,uy*.55);float a=vn(w0*vec2(4.7,n.y>.6?4.7:.8)+3.),b=vn(w0*1.1+11.),e=q.g*q.g*1.6,h=a*.42+b*.58+(.72-q.g)*.9,r=smoothstep(.66,.71,h)*uUz,z=smoothstep(.5,.68,h)*uUz;diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.3*z),mix(vec3(.085,.032,.017),vec3(.3,.12,.045),clamp(e+a*.5-.45,0.,1.)),r);gR=mix(gR,.92,r);}`}
       ${o.prop ? '' : `if(n.y<.6&&t!=6)diffuseColor.rgb*=mix(.76,1.,smoothstep(-.05,.9,abs(vP.y)+(mv-.5)*.5));
       if(uSnow>0.&&t!=6){float k=smoothstep(.42,.62,gn.y+(vn(vP.xz*2.3+vP.y)-.5)*.45+(tx.g-.7)*.3)*uSnow;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.82,.86),k);gR=mix(gR,.6,k);gMe*=1.-k;gN=mix(gN,gn+vec3(vn(vP.xz*5.)-.5,0.,vn(vP.zx*5.+3.)-.5)*.35,k*.85);}
       if(uWet>0.&&t!=6){float k=uWet*(.45+.55*smoothstep(-.1,.7,gn.y));diffuseColor.rgb*=1.-.38*k;gR=mix(gR,gR*.32,k);}`}
@@ -200,12 +200,48 @@ export function shafts(list, color, h = 17) { // raze de lumină prin ferestre
   const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color(color) }, uT: clock }, vertexShader: 'varying vec2 u;varying float f;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);f=smoothstep(2.,9.,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: `varying vec2 u;varying float f;uniform vec3 c;uniform float uT;${NOISE}void main(){float e=smoothstep(0.,.35,u.x)*smoothstep(1.,.65,u.x)*smoothstep(0.,.3,u.y)*smoothstep(1.,.8,u.y);gl_FragColor=vec4(c*e*f*(.65+.35*vn(vec2(u.x*7.,uT*.25))),1.);}` });
   const g = new T.Group(); for (const [x, z, w] of list) { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x, 6.4, z); m.rotation.set(0, 0.5, 0.55); g.add(m); } return g;
 }
-// Ninsoare sau ploaie, într-o cutie care merge odată cu camera.
+// Șuvițe de apă în cădere liberă: panglici întoarse spre cameră, tot mai rupte spre capăt. L = [[x, y, z, vx, vy, vz, secunde, lățime]…]
+export function streams(L, o = {}) {
+  const S = 12, g = new T.InstancedBufferGeometry(), P = [], I = [], A = new Float32Array(L.length * 4), B = new Float32Array(L.length * 4); for (let i = 0; i <= S; i++) P.push(-1, i / S, 0, 1, i / S, 0); for (let i = 0; i < S; i++) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); L.forEach(([x, y, z, a, b, c, t, w], i) => { A.set([x, y, z, t], i * 4); B.set([a, b, c, w], i * 4); }); g.setAttribute('aO', new T.InstancedBufferAttribute(A, 4)); g.setAttribute('aV', new T.InstancedBufferAttribute(B, 4)); g.instanceCount = L.length;
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uT: clock, c: { value: new T.Color(...(o.c || [0.72, 0.8, 0.88])) } }, vertexShader: `attribute vec4 aO,aV;uniform float uT;varying vec3 q;varying float s;const float G=16.;void main(){float t=position.y*aO.w;vec3 p=aO.xyz+aV.xyz*t-vec3(0.,G*.5*t*t,0.),d=aV.xyz-vec3(0.,G*t,0.);s=fract(sin(dot(aO.xz,vec2(12.9,78.2)))*437.5);p.xz+=vec2(sin(uT*3.+s*40.+t*9.),cos(uT*2.6+s*30.+t*8.))*.03*position.y;vec3 r=normalize(cross(d,p-cameraPosition));p+=r*position.x*aV.w*(.75+.9*position.y);q=vec3(position.x,t,position.y);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader: `varying vec3 q;varying float s;uniform vec3 c;uniform float uT;${NOISE}void main(){float v=(q.y-uT)*11.+s*50.,n=vn(vec2(q.x*1.3+s*9.,v)),k=vn(vec2(q.x*3.+s*5.,v*2.7)),a=(1.-q.x*q.x)*smoothstep(.12+q.z*.42,.4+q.z*.5,n*.7+k*.45)*smoothstep(0.,.05,q.z);gl_FragColor=vec4(c*(.42+1.1*k*k),a*.55);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }` });
+  const w = new T.Mesh(g, m); w.frustumCulled = false; w.renderOrder = 3; return w;
+}
+// Fum sau abur: rotocoale moi care cresc, se destramă și se întorc mereu spre cameră. S = [[x, z, y, mărime]…]
+export function smoke(S, color, o = {}) {
+  const n = o.n || 9, N = S.length * n, g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1), A = new Float32Array(N * 4), B = new Float32Array(N * 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+  for (let i = 0; i < N; i++) { const [x, z, y, k] = S[i % S.length]; A.set([x, y, z, k], i * 4); B.set([Math.floor(i / S.length) / n, (i * 0.618) % 1], i * 2); } g.setAttribute('aS', new T.InstancedBufferAttribute(A, 4)); g.setAttribute('aP', new T.InstancedBufferAttribute(B, 2)); g.instanceCount = N;
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, c: { value: new T.Color(color) }, op: { value: o.op ?? 0.3 } },
+    vertexShader: `attribute vec4 aS;attribute vec2 aP;uniform float uT;varying vec2 u;varying vec3 q;void main(){float f=fract(uT*${(o.v || 0.16).toFixed(3)}+aP.x+aP.y*.07),k=aS.w,s=(.35+f*1.9)*k,a=aP.y*6.28+uT*(aP.y-.5)*.7;vec3 p=aS.xyz+vec3(sin(aP.y*40.+f*3.)*.2+f*f*${(o.wind ?? 0.9).toFixed(2)},f*${(o.up || 2.6).toFixed(2)},cos(aP.y*30.+f*2.)*.2)*k;u=position.xy*2.;q=vec3(f,aP.y,k);vec4 e=viewMatrix*vec4(p,1.);e.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*s;gl_Position=projectionMatrix*e;}`,
+    fragmentShader: `varying vec2 u;varying vec3 q;uniform vec3 c;uniform float op,uT;${NOISE}void main(){float n=fbm(u*1.5+q.y*37.+vec2(0.,-uT*.2)),d=length(u)+(n-.47)*1.3,a=smoothstep(.95,.1,d)*smoothstep(0.,.14,q.x)*pow(1.-q.x,1.4)*op;if(a<.004)discard;gl_FragColor=vec4(c*(.72+.5*n+.12*u.y),a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }` });
+  const w = new T.Mesh(g, m); w.frustumCulled = false; w.renderOrder = 4; return w;
+}
+// Foc: limbi de flacără desenate din zgomot, plus scântei. L = [[x, y, z, lățime, înălțime]…]
+export function fire(L) {
+  const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0), N = L.length, A = new Float32Array(N * 3), B = new Float32Array(N * 3); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); L.forEach(([x, y, z, w, h], i) => { A.set([x, y, z], i * 3); B.set([w, h, i * 7.3], i * 3); });
+  g.setAttribute('aS', new T.InstancedBufferAttribute(A, 3)); g.setAttribute('aP', new T.InstancedBufferAttribute(B, 3)); g.instanceCount = N;
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uT: clock }, vertexShader: 'attribute vec3 aS,aP;varying vec2 u;varying float s;void main(){u=uv;s=aP.z;vec3 r=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));gl_Position=projectionMatrix*viewMatrix*vec4(aS+r*position.x*aP.x+vec3(0.,position.y*aP.y,0.),1.);}',
+    fragmentShader: `varying vec2 u;varying float s;uniform float uT;${NOISE}void main(){float t=uT*1.5+s;vec2 p=vec2(u.x*2.-1.,u.y);float n=fbm(vec2(p.x*1.7+s,p.y*1.6-t*1.3)),k=fbm(vec2(p.x*4.+s*3.,p.y*3.2-t*2.4));p.x+=(n-.47)*1.5*p.y+(k-.47)*.3*p.y;
+    float w=.8*pow(max(1.-p.y,0.),.72)*smoothstep(-.06,.12,p.y),e=1.-abs(p.x)/max(w,.02),f=smoothstep(0.,.75,e)*smoothstep(1.02,.3,p.y+(k-.4)*1.25);vec3 c=mix(vec3(1.,.13,.012),vec3(1.,.42,.06),smoothstep(.08,.5,f));c=mix(c,vec3(1.,.78,.36),smoothstep(.45,.95,f));
+    vec2 z=vec2(u.x*9.+sin(uT*2.+u.y*7.)*.5,u.y*7.-uT*2.6+s),ic=floor(z);float sp=step(.955,h21(ic+s))*smoothstep(.16,.02,length(fract(z)-.5))*(1.-u.y);gl_FragColor=vec4(c*f*f*3.2+vec3(1.,.45,.12)*sp*2.5,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }` });
+  const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; return o;
+}
+// Ninsoare, ploaie sau praf în lumină, într-o cutie care merge odată cu camera.
 export function weather(kind, n) {
-  const rain = kind === 'ploaie', g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const s = new Float32Array(n * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random(); g.setAttribute('aS', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = n;
-  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, c: { value: new T.Color(rain ? '#b9cbe0' : '#ffffff') } },
-    vertexShader: `attribute vec4 aS;uniform float uT;varying vec2 u;varying float a;void main(){u=uv;const vec3 B=vec3(26.,15.,26.);float v=${rain ? '17.+aS.w*5.' : '1.1+aS.w*.9'};vec3 p=aS.xyz*B;p.y-=uT*v;${rain ? 'p.x+=uT*1.6;' : 'p.x+=sin(uT*.7+aS.w*40.)*.8+uT*.35;p.z+=cos(uT*.6+aS.x*30.)*.7;'}vec3 o=cameraPosition-B*.5;o.y=max(cameraPosition.y-6.,0.);p=o+mod(p-o,B);vec4 e=viewMatrix*vec4(p,1.);a=smoothstep(.6,2.2,-e.z)*smoothstep(13.,9.,-e.z)*step(.02,p.y);${rain ? 'e.xy+=vec2(position.x*.013+position.y*-.05,position.y*(.5+aS.w*.35));' : 'e.xy+=position.xy*(.035+aS.w*.05);'}gl_Position=projectionMatrix*e;}`,
-    fragmentShader: `uniform vec3 c;varying vec2 u;varying float a;void main(){${rain ? 'float k=(1.-abs(u.x-.5)*2.)*smoothstep(0.,.3,u.y)*smoothstep(1.,.7,u.y)*.3;' : 'float k=smoothstep(.5,.12,length(u-.5))*.9;'}gl_FragColor=vec4(c,k*a);
+  const rain = kind === 'ploaie', praf = kind === 'praf', g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const s = new Float32Array(n * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random(); g.setAttribute('aS', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = n;
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, c: { value: new T.Color(rain ? '#b9cbe0' : praf ? '#ffe6c0' : '#ffffff') } },
+    vertexShader: `attribute vec4 aS;uniform float uT;varying vec2 u;varying float a;void main(){u=uv;const vec3 B=vec3(26.,15.,26.);float v=${rain ? '17.+aS.w*5.' : praf ? '.05+aS.w*.07' : '1.1+aS.w*.9'};vec3 p=aS.xyz*B;p.y-=uT*v;${rain ? 'p.x+=uT*1.6;' : 'p.x+=sin(uT*.7+aS.w*40.)*.8+uT*.35;p.z+=cos(uT*.6+aS.x*30.)*.7;'}vec3 o=cameraPosition-B*.5;o.y=max(cameraPosition.y-6.,0.);p=o+mod(p-o,B);vec4 e=viewMatrix*vec4(p,1.);a=smoothstep(.6,2.2,-e.z)*smoothstep(13.,9.,-e.z)*step(.02,p.y);${rain ? 'e.xy+=vec2(position.x*.013+position.y*-.05,position.y*(.5+aS.w*.35));' : `e.xy+=position.xy*${praf ? '(.009+aS.w*.014)' : '(.035+aS.w*.05)'};`}gl_Position=projectionMatrix*e;}`,
+    fragmentShader: `uniform vec3 c;varying vec2 u;varying float a;void main(){${rain ? 'float k=(1.-abs(u.x-.5)*2.)*smoothstep(0.,.3,u.y)*smoothstep(1.,.7,u.y)*.3;' : `float k=smoothstep(.5,.12,length(u-.5))*${praf ? '.4' : '.9'};`}gl_FragColor=vec4(c,k*a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` });

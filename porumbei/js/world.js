@@ -1,6 +1,6 @@
 // Constructorul de hărți: piese care se lipesc într-o singură plasă, plus coliziuni simple (cutii și cilindri) și drumuri.
 import * as T from '../vendor/three.module.min.js';
-import { merge, paint, box, sculpt, hex, mix, warp, prism } from './geo.js';
+import { merge, paint, box, sculpt, hex, mix, warp, prism, corrug } from './geo.js';
 import { worldMaterial, floorMaterial, signMaterial, weather, bind, U, BLACK, WHITE } from './look.js';
 import { Frunzis, tree, fir, bush, flower, clump, fallen, lawn, drift } from './verde.js';
 import { floorOf } from './assets.js';
@@ -13,6 +13,12 @@ let dice = Math.random; const seed = n => () => { n = n + 0x6D2B79F5 | 0; let t 
 export const rnd = (a, b) => a + dice() * (b - a); // cât se construiește harta, zarurile cad mereu la fel: umbrirea calculată dinainte se potrivește
 export const WOOD = 1, BRICK = 2, STONE = 3, METAL = 4, LEAF = 5, LIGHT = 6, CLOTH = 7, TILE = 8, IRON = 9, PLANK = 10, WALL = 11, GLASS = 12, BRASS = 13, LEATHER = 14, BARK = 15, V = 0.25; // V = fibra pe verticală
 export function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
+// Desenează cu marginile topite cam s pixeli: micșorat și mărit la loc, fiindcă nu toate telefoanele știu „filter” pe canvas.
+export function soft(g, s, draw, op = 'source-over') {
+  const W = g.canvas.width, L = Math.max(1, Math.round(Math.log2(s))), mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; }; let c = mk(W); const x = c.getContext('2d'); x.setTransform(g.getTransform()); draw(x);
+  for (const i of [...Array(L).keys()].map(k => k + 1).concat([...Array(L - 1).keys()].map(k => L - 1 - k))) { const d = mk(W >> i); d.getContext('2d').drawImage(c, 0, 0, W >> i, W >> i); c = d; }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = op; g.drawImage(c, 0, 0, W, W); g.restore();
+}
 const Q = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 export class WorldBase {
@@ -25,12 +31,12 @@ export class WorldBase {
   end() { this[this.id + 'End']?.(); }
   dress() { // împrejurimile din fotografie și valorile comune ale materialelor
     this.sky = scenery(this.photo); this.group.add(this.sky); this.lampT = this.lamps.length ? lamps(this.lamps, 60) : BLACK; this.sunV = sunDir(this.photo); this.apply();
-    if (this.rainy || this.snowy) { this.fall = weather(this.rainy ? 'ploaie' : 'ninsoare', this.rainy ? 900 : 700); this.group.add(this.fall); this.hide.push(this.fall); }
+    const V = this.rainy ? 'ploaie' : this.snowy ? 'ninsoare' : this.dusty ? 'praf' : null; if (V) { this.fall = weather(V, this.rainy ? 900 : 700); this.group.add(this.fall); this.hide.push(this.fall); }
   }
   detail(k) { for (const m of this.leaves) m.geometry.setDrawRange(0, Math.floor(m.userData.n / 3 * (0.4 + 0.6 * k)) * 3); if (this.gazon) for (const m of this.gazon) m.geometry.instanceCount = Math.floor(m.userData.n * k); if (this.fall) this.fall.geometry.instanceCount = Math.floor(this.fall.userData.n * k); }
-  apply() { U.uL.value = this.lampT; U.uLS.value = 60; U.uWet.value = this.wet || 0; U.uSnow.value = this.snow || 0; U.uGlow.value = this.glow ?? 0.6; U.uRain.value = this.rainy ? 1 : 0; const p = this.photo, P = this.pics; U.uPh.value = P.pano || GREY; U.uPc.value.set(0, p.h, 0, (p.rot || 0) * Math.PI / 180); U.uAV.value = P.vol || WHITE; U.uAG.value = P.jos || WHITE; }
+  apply() { U.uL.value = this.lampT; U.uLS.value = 60; U.uWet.value = this.wet || 0; U.uSnow.value = this.snow || 0; U.uUz.value = this.rust || 0; U.uGlow.value = this.glow ?? 0.6; U.uRain.value = this.rainy ? 1 : 0; const p = this.photo, P = this.pics; U.uPh.value = P.pano || GREY; U.uPc.value.set(0, p.h, 0, (p.rot || 0) * Math.PI / 180); U.uAV.value = P.vol || WHITE; U.uAG.value = P.jos || WHITE; }
   update(dt, t) { for (const f of this.anim) f(t, dt); this.life.update(t, dt); }
-  dispose() { this.group.traverse(o => { o.geometry?.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose(); if (m.uniforms !== undefined && o === this.sky) { m.dispose(); continue; } m.dispose(); } o.dispose?.(); }); this.life.dispose(); if (this.lampT && this.lampT !== BLACK) this.lampT.dispose(); }
+  dispose() { this.group.traverse(o => { o.geometry?.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { if (m.map && !m.map.isRenderTargetTexture) m.map.dispose(); m.dispose(); } o.customDepthMaterial?.dispose(); o.dispose?.(); }); this.mown?.dispose(); this.life.dispose(); if (this.lampT && this.lampT !== BLACK) this.lampT.dispose(); }
 
   // ---- poziționare: at(x, z, sferturi de cerc, f) mută și rotește tot ce construiește f ----
   at(x, z, q, f) { const s = [this.ox, this.oz, this.q], [c, k] = Q[this.q]; this.ox += x * c + z * k; this.oz += -x * k + z * c; this.q = (this.q + q) & 3; f(); [this.ox, this.oz, this.q] = s; }
@@ -60,6 +66,11 @@ export class WorldBase {
   text(s, w, h, x, y, z, ry, o = {}) { // firmă cu text
     const k = 512 / w, H = Math.round(h * k); return this.sign(tex(512, H, (g, a, b) => { g.fillStyle = o.bg || '#fff6ea'; g.fillRect(0, 0, a, b); if (o.edge) { g.strokeStyle = o.edge; g.lineWidth = 12; g.strokeRect(10, 10, a - 20, b - 20); } g.fillStyle = o.c || '#20242f'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = s.split('|'), f = o.font || '"Paytone One",Impact,sans-serif'; let z0 = b / L.length * 0.72; g.font = `400 ${z0}px ${f}`; const mw = Math.max(...L.map(l => g.measureText(l).width)); if (mw > a - 50) z0 *= (a - 50) / mw; g.font = `400 ${z0}px ${f}`; L.forEach((l, i) => g.fillText(l, a / 2, b * (i + 0.5) / L.length + z0 * 0.06)); }), w, h, x, y, z, ry, o);
   }
+  // Vopsit cu șablonul: litere și semne puțin roase, lipite pe o suprafață (și pe tabla ondulată). draw(g, lățime, înălțime)
+  stencil(g, W, H, draw, x, y, z, ry, o = {}) {
+    const t = o.t || tex(W, H, (c, a, b) => { draw(c, a, b); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < a * b / 900; i++) { c.globalAlpha = rnd(0.15, 0.8); c.beginPath(); c.ellipse(rnd(0, a), rnd(0, b), rnd(0.4, 3.4), rnd(0.4, 7), 0, 0, 7); c.fill(); } }), m = new T.Mesh(g, signMaterial({ map: t, roughness: 0.75, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+    const [X, Z] = this.xz(x, z); m.position.set(X, y, Z); m.rotation.y = ry + this.q * Math.PI / 2; m.receiveShadow = true; this.group.add(m); return t;
+  }
   prism(pts, len, x, y, z, color, m = 0, o = {}) { return this.geo(prism(pts, len, o.cap), x, y, z, color, m, o); }
   sit(kind, x, z, rot, o = {}) { this.at(x, z, rot, () => { const d = o.dx || 0, [X, Z] = this.xz(d, o.dz ?? -0.12); this.life.person(kind, X, Z, this.q * Math.PI / 2, { ...o, sit: 1 }); this.col({ x: d, z: (o.dz ?? -0.12) - 0.05, hx: 0.8, hz: 0.62, y0: 1.2, y1: 5.1, soft: 0 }); this.col({ x: d, z: 1.35, hx: 0.62, hz: 0.5, y0: 0, y1: 1.8, soft: 0 }); }); } // om așezat pe o bancă întoarsă la fel
   stand(kind, x, z, ry, o = {}) { const [X, Z] = this.xz(x, z); this.life.person(kind, X, Z, ry + this.q * Math.PI / 2, o); if (o.solid !== false) this.col({ x, z, r: 0.66 * (o.scale || 1), y0: 0, y1: 6.2 }); }
@@ -71,7 +82,7 @@ export class WorldBase {
     const x0 = o.west ?? -E, x1 = o.east ?? E, pg = new T.PlaneGeometry(x1 - x0, E * 2, 8, 8).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, 0), u = pg.attributes.uv, p = pg.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / S + 0.5, 0.5 - p.getZ(i) / S);
     const m = new T.Mesh(pg, floorMaterial(t, a, b, o)); m.receiveShadow = true; this.group.add(m); this.floorM = m; this.hide.push(m); return m;
   }
-  mask(g, path) { g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); path(g); g.fill(); g.restore(); } // unde alfa scade, podeaua ia al doilea relief
+  mask(g, path, s = 0) { if (s) return soft(g, s, x => { x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); path(x); x.fill(); }, 'destination-out'); g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); path(g); g.fill(); g.restore(); } // unde alfa scade, podeaua ia al doilea relief
   speck(g, H, n, cs, a = 1, b = 3) { for (let i = 0; i < n; i++) { g.fillStyle = cs[i % cs.length]; const s = rnd(a, b) / 17; g.fillRect(rnd(-H, H), rnd(-H, H), s, s); } }
 
   // ---- obiecte de stradă ----
@@ -83,7 +94,7 @@ export class WorldBase {
   drift(n, H) { if (!this.pics.verde) return; const d = drift(this.pics.verde, n, H); this.group.add(d); this.hide.push(d); } // frunze în cădere
   leaf(x, z, y = 0) { const [X, Z] = this.xz(x, z); fallen(this.jos, rnd, X, y, Z); }
   lawn(paths) { // gazonul: peste tot în afară de alei și de ce stă pe jos
-    const S = 60, N = 512, t = tex(N, N, g => { const k = N / S; g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2); g.scale(k, k); g.fillStyle = '#000'; g.filter = 'blur(2px)'; g.beginPath(); paths(g); g.fill(); g.filter = 'blur(1px)'; for (const c of this.cols) if (c.y0 < 0.4 && !c.soft) { g.beginPath(); if (c.r) g.arc(c.x, c.z, c.r + 0.02, 0, 7); else g.rect(c.x - c.hx, c.z - c.hz, c.hx * 2, c.hz * 2); g.fill(); } });
+    const S = 60, N = 512, t = tex(N, N, g => { const k = N / S; g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2); g.scale(k, k); soft(g, 2, x => { x.fillStyle = '#000'; x.beginPath(); paths(x); x.fill(); for (const c of this.cols) if (c.y0 < 0.4 && !c.soft) { x.beginPath(); if (c.r) x.arc(c.x, c.z, c.r + 0.02, 0, 7); else x.rect(c.x - c.hx, c.z - c.hz, c.hx * 2, c.hz * 2); x.fill(); } }); });
     t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; const f = floorOf('iarba'); this.mown = t; if (!f) return; this.gazon = [lawn(t, f, 4200, [0, 6.4, 4.6], true), lawn(t, f, 7000, [6.2, 15, 10])]; for (const m of this.gazon) { this.group.add(m); this.hide.push(m); }
   }
   bench(x, z, rot, wood = '#b0733f') { // rot: sferturi de cerc
@@ -108,7 +119,7 @@ export class WorldBase {
     if (o.lit) this.lit(x, z, o.r || 9, o.lit, o.p || 1); this.perch(x, z, h + 1.45, 0.05, 0.05);
   }
   barrel(x, z, o = {}) { const h = o.h || 2.6, r = o.r || 0.95; if (o.steel) { this.cyl(x, z, r, r, 0, h, o.steel, METAL, { perch: true, n: 22 }); for (const y of [0.03, h * 0.33, h * 0.66, h - 0.05]) this.geo(new T.TorusGeometry(r, 0.05, 5, 22).rotateX(Math.PI / 2), x, y, z, o.steel, METAL); return; } this.turn(x, 0, z, [[0, 0], [r * 0.82, 0], [r, h * 0.5], [r * 0.82, h], [r * 0.76, h - 0.06], [0, h - 0.06]], '#a46b3c', WOOD + V, { n: 20 }); for (const [y, k] of [[0.14, 0.875], [0.3, 0.945], [0.7, 0.945], [0.86, 0.875]]) this.geo(new T.CylinderGeometry(r * k + 0.02, r * k + 0.02, 0.13, 20, 1, true), x, h * y, z, '#4a4f55', METAL); this.col({ x, z, r, y0: 0, y1: h }); this.perch(x, z, h, r * 0.4, r * 0.4); }
-  crate(x, z, s, y = 0, c = '#b98a55') { const h = s * 0.92; this.bx(x, z, s * 0.94, s * 0.94, y + 0.02, h - 0.04, c, PLANK); for (const a of [-1, 1]) for (const b of [-1, 1]) this.bx(x + a * (s / 2 - 0.08), z + b * (s / 2 - 0.08), 0.17, 0.17, y, h, '#8f6539', WOOD + V); for (const yy of [0, h - 0.17]) for (const k of [-1, 1]) { this.bx(x, z + k * (s / 2 - 0.06), s, 0.13, y + yy, 0.17, '#9a6f40', WOOD); this.bx(x + k * (s / 2 - 0.06), z, 0.13, s, y + yy, 0.17, '#9a6f40', WOOD); } this.col({ x, z, hx: s / 2, hz: s / 2, y0: y, y1: y + h }); this.perch(x, z, y + h, s / 2 - 0.4, s / 2 - 0.4); return y + h; }
+  crate(x, z, s, y = 0, c = this.crateC?.[0] || '#b98a55') { const h = s * 0.92, e = this.crateC?.[1] || '#9a6f40'; this.bx(x, z, s * 0.94, s * 0.94, y + 0.02, h - 0.04, c, PLANK); for (const a of [-1, 1]) for (const b of [-1, 1]) this.bx(x + a * (s / 2 - 0.08), z + b * (s / 2 - 0.08), 0.17, 0.17, y, h, e, WOOD + V); for (const yy of [0, h - 0.17]) for (const k of [-1, 1]) { this.bx(x, z + k * (s / 2 - 0.06), s, 0.13, y + yy, 0.17, e, WOOD); this.bx(x + k * (s / 2 - 0.06), z, 0.13, s, y + yy, 0.17, e, WOOD); } this.col({ x, z, hx: s / 2, hz: s / 2, y0: y, y1: y + h }); this.perch(x, z, y + h, s / 2 - 0.4, s / 2 - 0.4); return y + h; }
   pot(x, z, r, h, plant, c = '#b8623d', o = {}) { this.turn(x, 0, z, [[0, 0], [r * 0.7, 0], [r * 0.95, h * 0.85], [r * 1.08, h * 0.86], [r * 1.08, h], [r * 0.9, h], [r * 0.86, h - 0.12], [0, h - 0.12]], c, WALL, { n: 22 }); this.geo(new T.CircleGeometry(r * 0.87, 18).rotateX(-1.5708), x, h - 0.11, z, '#2c2118', CLOTH + 0.4); this.col({ x, z, r: r * 1.05, y0: 0, y1: h }); this.plant(plant, x, h - 0.1, z, r, o); }
   plant(kind, x, y, z, r, o = {}) { // ce crește într-un ghiveci: bux tuns rotund, laur cu tulpină, tufă sau flori
     if (kind === 'bux') this.bush(x, y + r * 1.0, z, r * 1.22, { ball: 1, n: 110, sy: 1, tint: [0.8, 0.95, 0.7], ...o });
@@ -133,8 +144,8 @@ export class WorldBase {
   }
   roof(x, z, w, d, y, h, c, o = {}) { // acoperiș în două ape, coama pe axa x
     const W = w / 2 + (o.over ?? 0.5), D = d / 2 + 0.55, P = [], N = [], I = [], q = (a, b, e, f, n) => { const i = P.length / 3; P.push(...a, ...b, ...e, ...f); for (let k = 0; k < 4; k++) N.push(...n); I.push(i, i + 1, i + 2, i, i + 2, i + 3); }, l = Math.hypot(D, h), hp = o.hip || 0;
-    q([-W, 0, D], [W, 0, D], [W - hp, h, 0], [-W + hp, h, 0], [0, D / l, h / l]); q([W, 0, -D], [-W, 0, -D], [-W + hp, h, 0], [W - hp, h, 0], [0, D / l, -h / l]); for (const s of [-1, 1]) { const i = P.length / 3; P.push(s * W, 0, D, s * W, 0, -D, s * (W - hp), h, 0); const nl = Math.hypot(h, hp) || 1; for (let k = 0; k < 3; k++) N.push(s * h / nl, hp / nl, 0); I.push(...(s > 0 ? [i, i + 1, i + 2] : [i + 1, i, i + 2])); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); this.geo(g, x, y, z, c, TILE, { far: o.far }); this.bx(x, z, w + 1 - hp * 2, 0.34, y + h - 0.1, 0.26, c, TILE, { sharp: 1, far: o.far }); this.bx(x, z + D - 0.08, w + 1, 0.22, y - 0.16, 0.2, o.gutter || '#7a4a35', METAL, { sharp: 1, far: o.far });
+    q([-W, 0, D], [W, 0, D], [W - hp, h, 0], [-W + hp, h, 0], [0, D / l, h / l]); q([W, 0, -D], [-W, 0, -D], [-W + hp, h, 0], [W - hp, h, 0], [0, D / l, -h / l]); const G = o.gable ? [[], [], []] : [P, N, I]; for (const s of [-1, 1]) { const i = G[0].length / 3; G[0].push(s * W, 0, D, s * W, 0, -D, s * (W - hp), h, 0); const nl = Math.hypot(h, hp) || 1; for (let k = 0; k < 3; k++) G[1].push(s * h / nl, hp / nl, 0); G[2].push(...(s > 0 ? [i, i + 1, i + 2] : [i + 1, i, i + 2])); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); this.geo(g, x, y, z, c, TILE, { far: o.far }); if (o.gable) { const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(G[0], 3)); e.setAttribute('normal', new T.Float32BufferAttribute(G[1], 3)); e.setIndex(G[2]); this.geo(e, x, y, z, o.gable, PLANK, { far: o.far }); } this.bx(x, z, w + 1 - hp * 2, 0.34, y + h - 0.1, 0.26, c, TILE, { sharp: 1, far: o.far }); this.bx(x, z + D - 0.08, w + 1, 0.22, y - 0.16, 0.2, o.gutter || '#7a4a35', METAL, { sharp: 1, far: o.far });
   }
   eye(x, y, z, r, c, ang) { // „ochii” caselor din Sibiu
     const g = new T.SphereGeometry(1, 18, 8, 0, 6.3, 0, 1.571); g.scale(r * 1.7, r * 0.72, r * 0.95); this.geo(g, x, y, z, c, TILE, { rx: ang * 0.4, far: 1 }); const f = new T.CircleGeometry(1, 18, 0, Math.PI); f.scale(r * 1.05, r * 0.42, 1); this.geo(f, x, y + 0.08 * r, z + r * 0.93, '#231a1c', 0, { far: 1 }); this.bx(x, z + r * 0.95, r * 2.1, 0.08, y + r * 0.2, 0.06, '#d8c4a4', 0, { far: 1 }); this.ball(x, y + r * 0.2, z + r * 0.9, r * 0.17, '#5d3b22', 0, { n: 8, far: 1 });
