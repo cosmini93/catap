@@ -58,10 +58,10 @@ export function worldMaterial(o = {}) { // o.prop = obiecte mici, instanțiate s
       gN=gn+(ax==1?vec3(g.x,0.,g.y):ax==0?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.));vec3 c=diffuseColor.rgb;if(t!=6)c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.8)*(.74+.42*mv);
       diffuseColor.rgb=c*tx.rgb*tx.rgb*2.;gR=clamp(tx.a+(mv-.5)*.2,.05,1.);gMe=t==13?.72:0.;gE=t==6?uGlow:0.;
       ${o.prop ? '' : `if(uUz>0.&&t==4){vec4 q=textureGrad(uA,vec3(w0*.55,13.),ux*.55,uy*.55);float a=vn(w0*vec2(4.7,n.y>.6?4.7:.8)+3.),b=vn(w0*1.1+11.),e=q.g*q.g*1.6,h=a*.42+b*.58+(.72-q.g)*.9,r=smoothstep(.66,.71,h)*uUz,z=smoothstep(.5,.68,h)*uUz;diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.3*z),mix(vec3(.085,.032,.017),vec3(.3,.12,.045),clamp(e+a*.5-.45,0.,1.)),r);gR=mix(gR,.92,r);}`}
-      ${o.prop ? '' : `if(n.y<.6&&t!=6)diffuseColor.rgb*=mix(.76,1.,smoothstep(-.05,.9,abs(vP.y)+(mv-.5)*.5));
-      if(uSnow>0.&&t!=6){float k=smoothstep(.42,.62,gn.y+(vn(vP.xz*2.3+vP.y)-.5)*.45+(tx.g-.7)*.3)*uSnow;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.82,.86),k);gR=mix(gR,.6,k);gMe*=1.-k;gN=mix(gN,gn+vec3(vn(vP.xz*5.)-.5,0.,vn(vP.zx*5.+3.)-.5)*.35,k*.85);}
+      gAO=aoAt(vW+${o.prop ? 'vec3(0.,.15,0.)' : 'gn*.42'});${o.prop ? '' : `if(n.y<.6&&t!=6)diffuseColor.rgb*=mix(.76,1.,smoothstep(-.05,.9,abs(vP.y)+(mv-.5)*.5));
+      if(uSnow>0.&&t!=6){float k=smoothstep(.42,.62,gn.y+(vn(vP.xz*2.3+vP.y)-.5)*.45+(tx.g-.7)*.3)*uSnow*smoothstep(.16,.4,gAO);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.82,.86),k);gR=mix(gR,.6,k);gMe*=1.-k;gN=mix(gN,gn+vec3(vn(vP.xz*5.)-.5,0.,vn(vP.zx*5.+3.)-.5)*.35,k*.85);}
       if(uWet>0.&&t!=6){float k=uWet*(.45+.55*smoothstep(-.1,.7,gn.y));diffuseColor.rgb*=1.-.38*k;gR=mix(gR,gR*.32,k);}`}
-      gAO=aoAt(vW+${o.prop ? 'vec3(0.,.15,0.)' : 'gn*.42'});if(t==6)gAO=1.;}`],
+      if(t==6)gAO=1.;}`],
       ['roughnessmap_fragment', 'float roughnessFactor=gR;'], ['metalnessmap_fragment', 'float metalnessFactor=gMe;'],
       ['normal_fragment_maps', o.prop ? '@' : '@\nnormal=normalize((viewMatrix*vec4(gN,0.)).xyz);'], ['aomap_fragment', OCC],
       ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*(gE+lampAt(vW));']]);
