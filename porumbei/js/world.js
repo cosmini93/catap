@@ -1,33 +1,34 @@
 // Constructorul de hărți: piese care se lipesc într-o singură plasă, plus coliziuni simple (cutii și cilindri) și drumuri.
 import * as T from '../vendor/three.module.min.js';
 import { merge, paint, box, sculpt, hex, mix, warp, prism } from './geo.js';
-import { worldMaterial, floorMaterial, signMaterial, skyTexture, skyMesh, foliage, weather, U, BLACK } from './look.js';
+import { worldMaterial, floorMaterial, signMaterial, foliage, weather, bind, U, BLACK, WHITE } from './look.js';
+import { GREY, scenery, sunDir } from './foto.js';
 import { lamps } from './textures.js';
 import { Life } from './life.js';
 
 export const HALF = 22;
-export const rnd = (a, b) => a + Math.random() * (b - a);
-export const WOOD = 1, BRICK = 2, STONE = 3, METAL = 4, LEAF = 5, LIGHT = 6, CLOTH = 7, TILE = 8, IRON = 9, PLANK = 10, WALL = 11, GLASS = 12, BRASS = 13, V = 0.25; // V = fibra pe verticală
+let dice = Math.random; const seed = n => () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const rnd = (a, b) => a + dice() * (b - a); // cât se construiește harta, zarurile cad mereu la fel: umbrirea calculată dinainte se potrivește
+export const WOOD = 1, BRICK = 2, STONE = 3, METAL = 4, LEAF = 5, LIGHT = 6, CLOTH = 7, TILE = 8, IRON = 9, PLANK = 10, WALL = 11, GLASS = 12, BRASS = 13, LEATHER = 14, BARK = 15, V = 0.25; // V = fibra pe verticală
 export function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
 const Q = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 export class WorldBase {
-  constructor(id, R) {
-    this.id = id; this.group = new T.Group(); this.cols = []; this.perches = []; this.parts = []; this.back = []; this.blobs = []; this.far = []; this.anim = []; this.lamps = []; this.own = []; this.hide = []; this.life = new Life(); this.q = 0; this.ox = this.oz = 0; this.fogc = '#fff';
+  constructor(id, pics = {}) { // pics: fotografia, umbrirea din volum și cea de pe jos
+    this.id = id; this.pics = pics; dice = seed([...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)); bind(); this.group = new T.Group(); this.cols = []; this.perches = []; this.parts = []; this.back = []; this.blobs = []; this.far = []; this.anim = []; this.lamps = []; this.own = []; this.hide = []; this.life = new Life(); this.q = 0; this.ox = this.oz = 0; this.fogc = '#fff';
     this[id](); const wm = worldMaterial(), mk = (p, sh) => { if (!p.length) return; const m = new T.Mesh(merge(p), wm); m.castShadow = sh; m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); this.tris = (this.tris || 0) + m.geometry.index.count / 3; }; mk(this.parts, true); mk(this.back, false); this.parts = this.back = null;
-    this.contact(); this.buildGrid(); for (const [b, sh] of [[this.blobs, true], [this.far, false]]) if (b.length) { const f = foliage(b); f.castShadow = sh; this.group.add(f); (this.leaves ||= []).push(f); }
-    this.end(); this.life.build(); this.group.add(this.life.group); if (R) this.dress(R);
+    this.buildGrid(); for (const [b, sh] of [[this.blobs, true], [this.far, false]]) if (b.length) { const f = foliage(b); f.castShadow = sh; this.group.add(f); (this.leaves ||= []).push(f); }
+    this.end(); this.life.build(); this.group.add(this.life.group); dice = Math.random; this.dress();
   }
   end() { this[this.id + 'End']?.(); }
-  dress(R) { // cerul și valorile comune ale materialelor
-    this.skyRT = skyTexture(R, this.skyo); this.sky = skyMesh(this.skyRT.texture, this.skyo); this.group.add(this.sky); this.lampT = this.lamps.length ? lamps(this.lamps, 60) : BLACK; this.apply();
+  dress() { // împrejurimile din fotografie și valorile comune ale materialelor
+    this.sky = scenery(this.photo); this.group.add(this.sky); this.lampT = this.lamps.length ? lamps(this.lamps, 60) : BLACK; this.sunV = sunDir(this.photo); this.apply();
     if (this.rainy || this.snowy) { this.fall = weather(this.rainy ? 'ploaie' : 'ninsoare', this.rainy ? 900 : 700); this.group.add(this.fall); this.hide.push(this.fall); }
   }
-  resky(R) { this.skyRT.dispose(); this.skyRT = skyTexture(R, this.skyo); this.sky.material.uniforms.t.value = this.skyRT.texture; }
   detail(k) { if (this.grass) this.grass.count = Math.floor(this.grass.instanceMatrix.count * k); if (this.fall) this.fall.geometry.instanceCount = Math.floor(this.fall.userData.n * k); }
-  apply() { U.uL.value = this.lampT; U.uLS.value = 60; U.uWet.value = this.wet || 0; U.uSnow.value = this.snow || 0; U.uGlow.value = this.glow ?? 0.6; U.uRain.value = this.rainy ? 1 : 0; }
+  apply() { U.uL.value = this.lampT; U.uLS.value = 60; U.uWet.value = this.wet || 0; U.uSnow.value = this.snow || 0; U.uGlow.value = this.glow ?? 0.6; U.uRain.value = this.rainy ? 1 : 0; const p = this.photo, P = this.pics; U.uPh.value = P.pano || GREY; U.uPc.value.set(0, p.h, 0, (p.rot || 0) * Math.PI / 180); U.uAV.value = P.vol || WHITE; U.uAG.value = P.jos || WHITE; }
   update(dt, t) { for (const f of this.anim) f(t, dt); this.life.update(t, dt); }
-  dispose() { this.group.traverse(o => { o.geometry?.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose(); m.dispose(); } o.dispose?.(); }); this.life.dispose(); this.skyRT?.dispose(); if (this.lampT && this.lampT !== BLACK) this.lampT.dispose(); }
+  dispose() { this.group.traverse(o => { o.geometry?.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.map?.dispose(); if (m.uniforms !== undefined && o === this.sky) { m.dispose(); continue; } m.dispose(); } o.dispose?.(); }); this.life.dispose(); if (this.lampT && this.lampT !== BLACK) this.lampT.dispose(); }
 
   // ---- poziționare: at(x, z, sferturi de cerc, f) mută și rotește tot ce construiește f ----
   at(x, z, q, f) { const s = [this.ox, this.oz, this.q], [c, k] = Q[this.q]; this.ox += x * c + z * k; this.oz += -x * k + z * c; this.q = (this.q + q) & 3; f(); [this.ox, this.oz, this.q] = s; }
@@ -65,17 +66,13 @@ export class WorldBase {
   lit(x, z, r, color, p = 1) { const [X, Z] = this.xz(x, z); this.lamps.push([X, Z, r, color, p]); }
 
   // ---- podea ----
-  ground(draw, a, b, o = {}) {
-    const S = o.size || 60, N = 1024, t = tex(N, N, g => { const k = N / S; g.save(); g.translate(N / 2, N / 2); g.scale(k, k); draw(g, S / 2, k); g.restore(); }), cut = o.west === undefined ? 0 : o.west + S / 2, pg = new T.PlaneGeometry(S - cut, S).rotateX(-Math.PI / 2).translate(cut / 2, 0, 0), m = new T.Mesh(pg, floorMaterial(t, a, b, o)); if (cut) { const u = pg.attributes.uv, x = pg.attributes.position; for (let i = 0; i < u.count; i++) u.setX(i, x.getX(i) / S + 0.5); } m.receiveShadow = true; this.group.add(m); this.floorM = m; this.gt = [S, t]; this.hide.push(m);
-    if (o.out) { const h = S / 2, w = o.west ?? -320, P = [], I = []; for (const [a, b, c, d] of [[w, 320, -320, -h], [w, 320, h, 320], [h, 320, -h, h], [w, -h, -h, h]]) { if (b <= a) continue; const k = P.length / 3; P.push(a, 0, c, a, 0, d, b, 0, d, b, 0, c); I.push(k, k + 1, k + 2, k, k + 2, k + 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); const f = new T.Mesh(g, new T.MeshStandardMaterial({ color: o.out, roughness: o.outR ?? 1 })); this.group.add(f); this.hide.push(f); }
-    return m;
+  ground(draw, a, b, o = {}) { // draw pictează pete și dungi peste gri (#808080 = nimic); o.west, o.east = marginile de unde nu mai e podea
+    const S = o.size || 60, E = o.ext || 66, N = 1024, t = tex(N, N, g => { const k = N / S; g.fillStyle = '#808080'; g.fillRect(0, 0, N, N); g.save(); g.translate(N / 2, N / 2); g.scale(k, k); draw(g, S / 2, k); g.restore(); }); t.colorSpace = T.NoColorSpace;
+    const x0 = o.west ?? -E, x1 = o.east ?? E, pg = new T.PlaneGeometry(x1 - x0, E * 2, 8, 8).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, 0), u = pg.attributes.uv, p = pg.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / S + 0.5, 0.5 - p.getZ(i) / S);
+    const m = new T.Mesh(pg, floorMaterial(t, a, b, o)); m.receiveShadow = true; this.group.add(m); this.floorM = m; this.hide.push(m); return m;
   }
   mask(g, path) { g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); path(g); g.fill(); g.restore(); } // unde alfa scade, podeaua ia al doilea relief
   speck(g, H, n, cs, a = 1, b = 3) { for (let i = 0; i < n; i++) { g.fillStyle = cs[i % cs.length]; const s = rnd(a, b) / 17; g.fillRect(rnd(-H, H), rnd(-H, H), s, s); } }
-  contact() { // umbre moi sub tot ce atinge solul, desenate în pânza podelei
-    if (!this.gt) return; const [size, t] = this.gt, c = t.image, g = c.getContext('2d'), k = c.width / size, o = 4000; g.save(); g.globalCompositeOperation = 'source-atop'; g.shadowColor = this.snow ? 'rgba(40,52,90,.5)' : 'rgba(30,20,28,.6)'; g.shadowBlur = 0.8 * k; g.shadowOffsetX = o; g.fillStyle = '#000';
-    for (const q of this.cols) { if (q.y0 > 0.9 || q.soft === 0) continue; const x = (q.x + size / 2) * k - o, y = (q.z + size / 2) * k; g.beginPath(); if (q.r) g.arc(x, y, (q.r + 0.1) * k, 0, 7); else g.rect(x - (q.hx + 0.08) * k, y - (q.hz + 0.08) * k, (q.hx + 0.08) * 2 * k, (q.hz + 0.08) * 2 * k); g.fill(); } g.restore(); t.needsUpdate = true;
-  }
 
   // ---- obiecte de stradă ----
   tree(x, z, s, cs = ['#4d9a3f', '#63ad45', '#3b8a3d'], o = {}) {
@@ -89,6 +86,14 @@ export class WorldBase {
       for (const s of [-1, 1]) { this.tube([[s * 2.45, 0, 0.85], [s * 2.45, 0.9, 0.62], [s * 2.45, 1.46, 0.78]], 0.09, '#2a3338', METAL); this.tube([[s * 2.45, 0, -0.95], [s * 2.45, 1.3, -0.7], [s * 2.45, 3.3, -1.2]], 0.09, '#2a3338', METAL); this.bx(s * 2.45, 0, 0.16, 1.7, 1.36, 0.14, '#2a3338', METAL); this.tube([[s * 2.5, 2.35, -0.95], [s * 2.5, 2.5, 0.2], [s * 2.5, 2.2, 0.8], [s * 2.5, 1.55, 0.72]], 0.075, '#2a3338', METAL); this.col({ x: s * 2.45, z: 0, hx: 0.12, hz: 0.9, y0: 0, y1: 1.5 }); }
       this.col({ x: 0, z: 0, hx: 3, hz: 0.95, y0: 1.5, y1: 1.66 }); this.col({ x: 0, z: -1.1, hx: 3, hz: 0.16, y0: 1.66, y1: 3.35, soft: 0 }); this.perch(0, 0.2, 1.66, 2.5, 0.4);
     });
+  }
+  fence(x0, z0, x1, z1, h = 1.9, c = '#2b3a33') { // gărduleț de fier, ca în parcurile vechi
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 3.3), ax = x1 !== x0, ry = Math.atan2(-(z1 - z0), x1 - x0); for (const y of [0.32, h - 0.42]) this.bx((x0 + x1) / 2, (z0 + z1) / 2, ax ? L : 0.07, ax ? 0.07 : L, y, 0.12, c, METAL, { sharp: 1 });
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; this.bx(x, z, 0.17, 0.17, 0, h + 0.08, c, METAL); this.ball(x, h + 0.18, z, 0.13, c, METAL, { n: 8 }); if (i === n) break; for (let k = 1; k < 7; k++) { const t = (i + k / 7) / n, X = x0 + (x1 - x0) * t, Z = z0 + (z1 - z0) * t; this.geo(new T.CylinderGeometry(0.03, 0.03, h - 0.12, 5), X, h / 2 - 0.02, Z, c, METAL); this.geo(new T.ConeGeometry(0.065, 0.2, 5), X, h + 0.02, Z, c, METAL); } this.geo(new T.TorusGeometry(0.2, 0.025, 4, 12), x + (x1 - x0) / n / 2, h * 0.5, z + (z1 - z0) / n / 2, c, METAL, { ry }); }
+    this.col({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: ax ? L / 2 : 0.1, hz: ax ? 0.1 : L / 2, y0: 0, y1: h }); this.perch((x0 + x1) / 2, (z0 + z1) / 2, h - 0.3, ax ? L / 2 - 1 : 0.02, ax ? 0.02 : L / 2 - 1);
+  }
+  chain(pts, o = {}) { // stâlpișori de piatră legați cu lanț, de jur împrejur
+    const c = o.c || '#8e8a84', h = o.h || 2.5; pts.forEach(([x0, z0], i) => { const [x1, z1] = pts[(i + 1) % pts.length], n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 5.7), P = k => [x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]; for (let k = 0; k < n; k++) { const [x, z] = P(k), [X, Z] = P(k + 1); this.turn(x, 0, z, [[0.46, 0], [0.46, 0.22], [0.36, 0.32], [0.3, h * 0.78], [0.38, h * 0.82], [0.38, h * 0.88], [0.3, h * 0.92], [0.24, h], [0, h + 0.06]], c, STONE, { n: 18 }); this.col({ x, z, r: 0.42, y0: 0, y1: h }); this.perch(x, z, h, 0.02, 0.02); const S = []; for (let q = 0; q <= 8; q++) { const t = q / 8; S.push([x + (X - x) * t, h * 0.72 - 0.75 * 4 * t * (1 - t), z + (Z - z) * t]); } this.tube(S, 0.055, '#3a3c3e', METAL, { seg: 18, n: 5 }); } });
   }
   bin(x, z, c = '#1d6b5f') { this.turn(x, 0, z, [[0, 0.08], [0.72, 0.08], [0.78, 0.2], [0.88, 2.0], [0.96, 2.1], [0.96, 2.2], [0.8, 2.22], [0.74, 1.3], [0, 1.2]], c, METAL, { n: 20 }); for (let i = 0; i < 10; i++) { const a = i * 0.628; this.bx(x + Math.sin(a) * 0.84, z + Math.cos(a) * 0.84, 0.09, 0.09, 0.2, 1.8, c, METAL, { sharp: 1 }); } this.col({ x, z, r: 0.92, y0: 0, y1: 2.2 }); this.perch(x, z, 2.2, 0.4, 0.4); }
   lamp(x, z, o = {}) { // felinar de fontă

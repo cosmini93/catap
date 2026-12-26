@@ -36,16 +36,21 @@ const hooks = {
 };
 const mute = { ...hooks, toast() { }, event() { }, feed() { }, shake() { }, hurt() { }, found() { }, result() { } }, buzz = ms => { try { navigator.vibrate?.(ms); } catch { } };
 function clean() { fx.clear(); marks.clear(); beasts.spy = null; app.ghost = app.deadAt = app.killer = app.cine = app.aim = app.hint = null; app.endT = 0; app.paused = false; app.zoom = false; app.shake = app.hurtA = 0; app.slow = 1; app.lastHit = null; for (const s of names.values()) s.visible = false; }
-function load(id, o = {}) { const w = stage.load(id), f = o.fog || w.fog.slice(1); scene.fog.near = f[0]; scene.fog.far = f[1]; w.sky.visible = !o.fog; scene.background = o.fog ? new T.Color(w.fog[0]) : null; fx.light(w.light); return w; }
-function demo() {
-  clean(); app.mode = 'menu'; app.mission = null; app.dosar = null; const w = load(save.map), h = MAPS.find(m => m.id === save.map).hero; app.game = new Game(w, fx, { demo: true, hero: h, hat: save.hat, level: 0 }, mute); $('hud').hidden = true; document.exitPointerLock?.(); show('menu'); drawMenu(); setTension(0); setMood(1);
+function load(id, o = {}) { const w = stage.load(id), f = o.fog || w.fog.slice(1); scene.fog.near = f[0]; scene.fog.far = f[1]; w.sky.visible = !o.fog; scene.background = o.fog ? new T.Color(w.fog[0]) : null; fx.light(w.photo); return w; }
+const bar = v => $('load').style.setProperty('--got', v);
+function fetchMap(id, go) { // aduce pozele hărții; go se cheamă doar dacă între timp nu s-a cerut altceva
+  const me = app.pending = {}, end = () => setTimeout(() => requestAnimationFrame(() => { if (app.pending === me) { app.pending = null; go(); } }), 30); show('load'); bar(stage.ready(id) ? 1 : 0); stage.need(id, bar).then(end, end);
+}
+function demo(then) { // meniul stă pe harta deja încărcată
+  const id = stage.world?.id || save.map; if (!stage.ready(id)) return fetchMap(id, () => demo(then));
+  clean(); app.pending = null; app.mode = 'menu'; app.mission = null; app.dosar = null; const w = load(id), h = MAPS.find(m => m.id === id).hero; app.game = new Game(w, fx, { demo: true, hero: h, hat: save.hat, level: 0 }, mute); $('hud').hidden = true; document.exitPointerLock?.(); show('menu'); drawMenu(); setTension(0); setMood(1); then?.();
 }
 function begin(map, make, then) { // încărcarea unei hărți ține o clipă: întâi apare ecranul de așteptare
-  initAudio(); app.pending = {}; const me = app.pending, go = () => {
-    if (app.pending !== me) return; app.pending = null; const o = app.mission?.o || {}; load(map, o); clean(); const g = app.game = make(); app.make = make; app.map = map; app.mode = 'play'; app.yaw = g.me.yaw; app.pitch = 0.12; g.on.spawn = () => { app.yaw = g.me.yaw; }; g.on = hooks; hooks.spawn = () => { app.yaw = g.me.yaw; };
+  initAudio(); const go = () => {
+    const o = app.mission?.o || {}; load(map, o); clean(); const g = app.game = make(); app.make = make; app.map = map; app.mode = 'play'; app.yaw = g.me.yaw; app.pitch = 0.12; g.on.spawn = () => { app.yaw = g.me.yaw; }; g.on = hooks; hooks.spawn = () => { app.yaw = g.me.yaw; };
     app.dosar = new Dosar(g, (b, k, c) => { if ((g.o.level || 0) < 2 || g.o.coach) marks.pop(b, c.sure ? c.sure > 0 ? ICON.alarm : ICON.good : c.w > 0 ? ICON.bad : ICON.good); if (app.aim?.b === b) sfx.note(0.05, c.w < 0 || c.sure < 0); }); app.dosar.off = !g.help; // „fără ajutoare”: niciun dosar, nicio însemnare
     save.seen = true; store(); clear(); reset(g, o.coach && !(save.st[app.mission.id] & 1) ? {} : null); show(null); $('hud').hidden = false; ambience(map); setMood(0); then?.();
-  }; if (stage.world?.id === map) return go(); show('load'); setTimeout(() => requestAnimationFrame(go), 30);
+  }; if (stage.world?.id === map) { app.pending = null; return go(); } fetchMap(map, go);
 }
 const world = () => stage.world;
 party.setup({ begin, demo, world, fx, hooks });

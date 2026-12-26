@@ -1,26 +1,47 @@
-// Aspectul: materiale cu relief, cer, frunziș, iarbă, apă, vreme și post-procesare.
+// Aspectul: materiale din fotografii, umbre moi, frunziș, iarbă, apă, vreme și post-procesare.
 import * as T from '../vendor/three.module.min.js';
-import { layers, floor, plume, SCALES } from './textures.js';
+import { plume } from './textures.js';
+import { SCALES, stack, floorOf } from './assets.js';
+import { PHOTO, UP } from './foto.js';
 
 const px = (r, g, b) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
-export const BLACK = px(0, 0, 0), clock = { value: 0 };
+export const BLACK = px(0, 0, 0), WHITE = px(255, 255, 255), clock = { value: 0 };
 // Valori comune tuturor materialelor; se schimbă o singură dată, la încărcarea hărții.
-export const U = { uT: clock, uL: { value: BLACK }, uLS: { value: 60 }, uWet: { value: 0 }, uSnow: { value: 0 }, uGlow: { value: 0.6 }, uRT: { value: BLACK }, uRM: { value: new T.Matrix4() }, uRO: { value: 0 }, uRain: { value: 0 }, uA: { value: null }, uS: { value: SCALES.map(s => new T.Vector2(...s)) } };
+export const U = { uT: clock, uL: { value: BLACK }, uLS: { value: 60 }, uWet: { value: 0 }, uSnow: { value: 0 }, uGlow: { value: 0.6 }, uRT: { value: BLACK }, uRM: { value: new T.Matrix4() }, uRO: { value: 0 }, uRain: { value: 0 }, uA: { value: null }, uB: { value: null }, uS: { value: SCALES }, uAV: { value: WHITE }, uAG: { value: WHITE }, ...UP };
+export const bind = () => { U.uA.value = stack.a; U.uB.value = stack.b; };
 export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 const LAMP = 'uniform sampler2D uL;uniform float uLS;vec3 lampAt(vec3 p){return texture2D(uL,p.xz/uLS+.5).rgb*2.*exp(-max(p.y-2.,0.)*.2);}\n';
+// Cât cer se vede dintr-un punct: 32 de felii orizontale (52 x 52 de unități, până la 12 înălțime), calculate dinainte pentru fiecare hartă.
+export const SKYVIS = `uniform sampler2D uAV;
+float aoS(vec2 q,float k){return textureLod(uAV,(q+vec2(mod(k,8.),floor(k*.125)))*vec2(.125,.25),0.).r;}
+float aoAt(vec3 p){vec2 q=clamp(p.xz/52.+.5,.006,.994);float h=sqrt(clamp(p.y/12.,0.,1.))*31.,a=floor(h);return mix(aoS(q,a),aoS(q,min(a+1.,31.)),h-a);}\n`;
+const OCC = 'reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=clamp(pow(saturate(dot(geometryNormal,geometryViewDir))+gAO,exp2(-16.*material.roughness-1.))-1.+gAO,0.,1.);';
 export const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('shader: ' + a); return s.replace(a, b); };
-const patch = (src, list) => list.reduce((s, [a, b]) => rep(s, `#include <${a}>`, b === null ? '' : b.replace('@', `#include <${a}>`)), src);
-const use = (s, ...n) => { for (const k of n) s.uniforms[k] = U[k]; };
+export const patch = (src, list) => list.reduce((s, [a, b]) => rep(s, `#include <${a}>`, b === null ? '' : b.replace('@', `#include <${a}>`)), src);
+export const use = (s, ...n) => { for (const k of n) s.uniforms[k] = U[k]; };
 
-// ---- lumea statică: textura se alege după atributul „mat” (vezi textures.js); +0.25 întoarce fibra ----
+// ---- umbrele: clare lângă obiect, tot mai moi cu cât cad mai departe, ca de la un soare adevărat ----
+{
+  const C = T.ShaderChunk, k = C.shadowmap_pars_fragment, i = k.indexOf('float getShadow('), j = k.indexOf('#if NUM_POINT_LIGHT_SHADOWS', i);
+  if (i > 0 && j > i) C.shadowmap_pars_fragment = k.slice(0, i) + `float getShadow(sampler2D shadowMap,vec2 shadowMapSize,float shadowIntensity,float shadowBias,float shadowRadius,vec4 shadowCoord){
+    vec3 c=shadowCoord.xyz/shadowCoord.w;vec3 dx=dFdx(c),dy=dFdy(c);if(c.x<=0.||c.x>=1.||c.y<=0.||c.y>=1.||c.z>1.)return 1.;c.z+=shadowBias;
+    float de=dx.x*dy.y-dx.y*dy.x;vec2 g=abs(de)<1e-12?vec2(0.):clamp(vec2(dy.y*dx.z-dx.y*dy.z,dx.x*dy.z-dy.x*dx.z)/de,-3.,3.);
+    float a0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,b=0.,n=0.,s=0.,W=clamp(shadowRadius*7.,.045,.5)/40.;
+    for(int i=0;i<5;i++){float a=a0+float(i)*2.399963,r=sqrt((float(i)+.4)*.2)*W;vec2 o=vec2(cos(a),sin(a))*r;float d=unpackRGBAToDepth(texture2D(shadowMap,c.xy+o));if(d<c.z+min(dot(o,g),0.)){b+=d;n+=1.;}}
+    if(n<.5)return 1.;float R=clamp((c.z-b/n)*89.*shadowRadius,.034,.5)/40.;
+    for(int i=0;i<TAPS;i++){float a=a0+float(i)*2.399963+1.3,r=sqrt((float(i)+.5)/float(TAPS))*R;vec2 o=vec2(cos(a),sin(a))*r;s+=step(c.z+dot(o,g)-abs(dot(o,g))*.25,unpackRGBAToDepth(texture2D(shadowMap,c.xy+o)));}
+    return mix(1.,s/float(TAPS),shadowIntensity);}\n`.replaceAll('TAPS', '10') + k.slice(j);
+}
+
+// ---- lumea statică: textura se alege după atributul „mat” (vezi assets.js); +0.25 întoarce fibra ----
 export function worldMaterial(o = {}) { // o.prop = obiecte mici, instanțiate sau mișcate, fără relief
-  U.uA.value ||= layers(); const m = new T.MeshStandardMaterial({ vertexColors: true, side: o.prop ? T.FrontSide : T.DoubleSide, roughness: 0.85, metalness: 0 }), K = o.prop ? o.k || 3 : 1;
+  const m = new T.MeshStandardMaterial({ vertexColors: true, side: o.prop ? T.FrontSide : T.DoubleSide, roughness: 0.85, metalness: 0 }), K = o.prop ? o.k || 3 : 1;
   m.customProgramCacheKey = () => 'world' + (o.prop ? 'p' + K : '');
   m.onBeforeCompile = s => {
-    use(s, 'uT', 'uA', 'uS', 'uL', 'uLS', 'uWet', 'uSnow', 'uGlow');
+    use(s, 'uT', 'uA', 'uB', 'uS', 'uL', 'uLS', 'uWet', 'uSnow', 'uGlow', 'uAV');
     s.vertexShader = patch(s.vertexShader, [['common', '@\nattribute float mat;varying float vM;varying vec3 vP,vWN,vW;uniform float uT;'],
       ['begin_vertex', `@\nvM=mat;vP=transformed;vWN=normal;${o.prop ? '' : 'if(mat>6.9&&mat<7.2){float k=clamp((4.75-position.y)/3.5,0.,1.);transformed.z+=sin(uT*1.7+position.x*1.3+position.y*.8)*.16*k;}'}
       {vec4 w=vec4(transformed,1.);
@@ -28,20 +49,21 @@ export function worldMaterial(o = {}) { // o.prop = obiecte mici, instanțiate s
       w=instanceMatrix*w;
       #endif
       vW=(modelMatrix*w).xyz;}`]]);
-    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying float vM;varying vec3 vP,vWN,vW;uniform mediump sampler2DArray uA;uniform vec2 uS[15];uniform float uWet,uSnow,uGlow;float gR,gMe,gE;vec3 gN;' + LAMP + NOISE],
+    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying float vM;varying vec3 vP,vWN,vW;uniform mediump sampler2DArray uA,uB;uniform float uS[16];uniform float uWet,uSnow,uGlow;float gR,gMe,gE,gAO;vec3 gN;' + LAMP + NOISE + SKYVIS],
       ['color_fragment', `@
       {vec3 gn=normalize(vWN);${o.prop ? '' : 'if(!gl_FrontFacing)gn=-gn;'}vec3 n=abs(gn);int t=int(vM+.5);bool sw=vM-float(t)>.1;
       vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 u,ux,uy;int ax;
       if(n.y>=max(n.x,n.z)){u=vP.xz;ux=dx.xz;uy=dy.xz;ax=1;}else if(n.x>n.z){u=vP.zy;ux=dx.zy;uy=dy.zy;ax=0;}else{u=vP.xy;ux=dx.xy;uy=dy.xy;ax=2;}
-      if(sw){u=u.yx;ux=ux.yx;uy=uy.yx;}
-      vec2 sc=uS[t]*${K.toFixed(1)};vec4 tx=textureGrad(uA,vec3(u*sc,float(t)),ux*sc,uy*sc);vec2 g=tx.rg*2.-1.;if(sw)g=g.yx;
-      gN=gn+(ax==1?vec3(g.x,0.,g.y):ax==0?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.))*1.15;
-      diffuseColor.rgb*=tx.b*2.;gR=tx.a;gMe=t==13?.8:t==4||t==9?.18:t==12?.25:0.;gE=t==6?uGlow:0.;
-      ${o.prop ? '' : `if(n.y<.6&&t!=6)diffuseColor.rgb*=mix(.6,1.,smoothstep(-.05,1.2,abs(vP.y)));
-      if(uSnow>0.&&t!=6){float k=(t==5?smoothstep(.52,1.05,gn.y+(vn(vP.xz*2.6+vP.y*1.7)-.5)*.7)*.85:smoothstep(.35,.75,gn.y+(vn(vP.xz*2.3+vP.y)-.5)*.5))*uSnow;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,1.),k);gR=mix(gR,.75,k);gMe*=1.-k;gN=mix(gN,gn,k*.7);}
-      if(uWet>0.&&t!=6){float k=uWet*(.45+.55*smoothstep(-.1,.7,gn.y));diffuseColor.rgb*=1.-.34*k;gR=mix(gR,gR*.3,k);}`}}`],
+      float mv=vn(u*.37+float(t)*3.)*.6+vn(u*1.4+7.)*.4;if(sw){u=u.yx;ux=ux.yx;uy=uy.yx;}
+      float sc=uS[t]*${K.toFixed(1)};vec4 tx=textureGrad(uA,vec3(u*sc,float(t)),ux*sc,uy*sc);vec2 g=textureGrad(uB,vec3(u*sc,float(t)),ux*sc,uy*sc).rg*2.-1.;if(sw)g=g.yx;
+      gN=gn+(ax==1?vec3(g.x,0.,g.y):ax==0?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.));vec3 c=diffuseColor.rgb;if(t!=6)c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.8)*(.74+.42*mv);
+      diffuseColor.rgb=c*tx.rgb*tx.rgb*2.;gR=clamp(tx.a+(mv-.5)*.2,.05,1.);gMe=t==13?.72:0.;gE=t==6?uGlow:0.;
+      ${o.prop ? '' : `if(n.y<.6&&t!=6)diffuseColor.rgb*=mix(.76,1.,smoothstep(-.05,.9,abs(vP.y)+(mv-.5)*.5));
+      if(uSnow>0.&&t!=6){float k=smoothstep(.42,.62,gn.y+(vn(vP.xz*2.3+vP.y)-.5)*.45+(tx.g-.7)*.3)*uSnow;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.82,.86),k);gR=mix(gR,.6,k);gMe*=1.-k;gN=mix(gN,gn+vec3(vn(vP.xz*5.)-.5,0.,vn(vP.zx*5.+3.)-.5)*.35,k*.85);}
+      if(uWet>0.&&t!=6){float k=uWet*(.45+.55*smoothstep(-.1,.7,gn.y));diffuseColor.rgb*=1.-.38*k;gR=mix(gR,gR*.32,k);}`}
+      gAO=aoAt(vW+${o.prop ? 'vec3(0.,.15,0.)' : 'gn*.42'});if(t==6)gAO=1.;}`],
       ['roughnessmap_fragment', 'float roughnessFactor=gR;'], ['metalnessmap_fragment', 'float metalnessFactor=gMe;'],
-      ['normal_fragment_maps', o.prop ? '@' : '@\nnormal=normalize((viewMatrix*vec4(gN,0.)).xyz);'],
+      ['normal_fragment_maps', o.prop ? '@' : '@\nnormal=normalize((viewMatrix*vec4(gN,0.)).xyz);'], ['aomap_fragment', OCC],
       ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*(gE+lampAt(vW));']]);
   };
   return m;
@@ -49,26 +71,27 @@ export function worldMaterial(o = {}) { // o.prop = obiecte mici, instanțiate s
 
 // firme și panouri: o imagine luminată și de felinare
 export function signMaterial(o) {
-  const m = new T.MeshStandardMaterial(o); m.customProgramCacheKey = () => 'firma'; m.onBeforeCompile = s => { use(s, 'uL', 'uLS'); s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vW;'], ['begin_vertex', '@\nvW=(modelMatrix*vec4(transformed,1.)).xyz;']]); s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vW;' + LAMP], ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vW);']]); }; return m;
+  const m = new T.MeshStandardMaterial(o); m.customProgramCacheKey = () => 'firma'; m.onBeforeCompile = s => { use(s, 'uL', 'uLS', 'uAV'); s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vW;'], ['begin_vertex', '@\nvW=(modelMatrix*vec4(transformed,1.)).xyz;']]); s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vW;float gAO;' + LAMP + SKYVIS + NOISE], ['color_fragment', '@\ngAO=aoAt(vW+vec3(0.,.1,0.));diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.86)*(.62+.3*fbm(vW.xy*1.7+vW.z*1.7));'], ['aomap_fragment', OCC], ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vW);']]); }; return m;
 }
 
-// ---- podeaua: culoarea vine dintr-o pânză pictată, relieful dintr-o textură care se repetă ----
-export function floorMaterial(map, a, b, o = {}) { // a = relieful de bază, b = relieful unde alfa pânzei e mic
-  const A = floor(a), B = floor(b || a), m = new T.MeshStandardMaterial({ map, roughness: 0.9 }); m.customProgramCacheKey = () => 'floor' + (b ? 1 : 0) + (o.puddle ? 1 : 0);
+// ---- podeaua: două pavaje fotografiate; pânza pictată spune unde e fiecare și ce pete sau dungi are, iar la margine trece în fotografie ----
+export function floorMaterial(map, a, b, o = {}) { // în pânză griul din mijloc nu schimbă nimic; alfa 1 = primul pavaj, 0.5 = al doilea
+  const A = floorOf(a), B = floorOf(b || a), m = new T.MeshStandardMaterial({ map, roughness: 0.9 }); m.customProgramCacheKey = () => 'floor' + (b ? 1 : 0) + (o.puddle ? 1 : 0);
   m.onBeforeCompile = s => {
-    use(s, 'uT', 'uL', 'uLS', 'uWet', 'uRT', 'uRM', 'uRO', 'uRain'); Object.assign(s.uniforms, { uD: { value: A }, uDk: { value: A.k }, uE: { value: B }, uEk: { value: B.k }, uGl: { value: o.gloss ?? 1 }, uPu: { value: o.puddle || 0 } });
+    use(s, 'uT', 'uL', 'uLS', 'uWet', 'uRT', 'uRM', 'uRO', 'uRain', 'uAG', 'uPh', 'uPc'); Object.assign(s.uniforms, { uF0: { value: A.a }, uF1: { value: A.b }, uF2: { value: B.a }, uF3: { value: B.b }, uFk: { value: new T.Vector4(A.k, B.k, A.m, B.m) }, uFr: { value: new T.Vector2(...(o.fade || [22.5, 30])) }, uGl: { value: o.gloss ?? 1 }, uPu: { value: o.puddle || 0 } });
     s.vertexShader = patch(s.vertexShader, [['common', '@\nvarying vec3 vP;varying vec4 vR;uniform mat4 uRM;'], ['begin_vertex', '@\nvP=(modelMatrix*vec4(transformed,1.)).xyz;vR=uRM*vec4(vP,1.);']]);
-    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vP;varying vec4 vR;uniform sampler2D uD,uE,uRT;uniform float uDk,uEk,uWet,uRO,uT,uGl,uPu,uRain;float gR,gW;vec3 gN;' + LAMP + NOISE],
+    s.fragmentShader = patch(s.fragmentShader, [['common', '@\nvarying vec3 vP;varying vec4 vR;uniform sampler2D uF0,uF1,uF2,uF3,uRT,uAG;uniform vec4 uFk;uniform vec2 uFr;uniform float uWet,uRO,uT,uGl,uPu,uRain;float gR,gW,gAO,gD;vec3 gN,gPh;' + LAMP + NOISE + PHOTO],
       ['map_fragment', `
-      {vec4 c=texture2D(map,vMapUv);vec2 p=vP.xz;vec4 d=texture2D(uD,p*uDk);
-      ${b ? 'vec4 e=texture2D(uE,p*uEk);float k=smoothstep(.35,.65,c.a+(e.b-d.b)*.35);d=mix(e,d,k);' : ''}
-      diffuseColor.rgb*=c.rgb*d.b*2.*(.8+.26*vn(p*.8+3.)+.16*vn(p*2.7));vec2 g=d.rg*2.-1.;gR=d.a*uGl;gW=0.;
-      if(uWet>0.){float q=fbm(p*.17+3.1),w=smoothstep(.56-uPu*.2,.62-uPu*.2,q+(.5-d.b)*.25)*uWet;gW=w;diffuseColor.rgb*=1.-.42*uWet-.12*w;gR=mix(mix(gR,gR*.42,uWet),.035,w);g*=mix(1.,.06,w);
+      {vec4 c=texture2D(map,vMapUv);vec2 p=vP.xz,g;vec2 q=mat2(.8,-.6,.6,.8)*p;gPh=phDir(vP-uPc.xyz);vec4 d=texture2D(uF0,p*uFk.x);vec3 h=texture2D(uF1,p*uFk.x).rgb;float me=uFk.z,la=texture2D(uF0,q*uFk.x*.23+.37).g;
+      ${b ? 'vec4 e=texture2D(uF2,p*uFk.y);vec3 f=texture2D(uF3,p*uFk.y).rgb;float k=smoothstep(.62,.88,c.a+(h.b-f.b)*.45+(vn(p*3.)-.5)*.14);la=mix(texture2D(uF2,q*uFk.y*.23+.37).g,la,k);d=mix(e,d,k);h=mix(f,h,k);me=mix(uFk.w,me,k);' : ''}
+      vec3 al=d.rgb*d.rgb;gD=clamp(dot(al,vec3(.3,.6,.1))/me,.35,1.8);c.rgb*=2.;al*=c.rgb*c.rgb*mix(1.,clamp(la*la/me,.4,1.8),.4)*(.84+.32*vn(p*.21+3.));diffuseColor.rgb*=al;g=h.rg*2.-1.;gR=clamp(d.a*uGl,.04,1.);gW=0.;
+      if(uWet>0.){float q=fbm(p*.17+3.1),w=smoothstep(.56-uPu*.2,.62-uPu*.2,q+(.5-h.b)*.5)*uWet;gW=w;diffuseColor.rgb*=1.-.42*uWet-.12*w;gR=mix(mix(gR,gR*.42,uWet),.035,w);g*=mix(1.,.06,w);
         if(uRain>0.){for(int i=0;i<2;i++){vec2 z=p*(1.6+float(i)*.7)+float(i)*3.7,ic=floor(z);float ph=uT*1.3+h21(ic+float(i)*9.)*7.,tt=fract(ph);vec2 ce=ic+.3+.4*vec2(h21(ic+floor(ph)),h21(ic+floor(ph)+4.))-z;float rr=length(ce);g+=ce/max(rr,.02)*sin((rr-tt*.5)*48.)*smoothstep(.1,0.,abs(rr-tt*.5))*(1.-tt)*.28*uRain*(.3+w);}}}
-      gN=vec3(g.x,1.,g.y);}`],
-      ['roughnessmap_fragment', 'float roughnessFactor=gR;'], ['normal_fragment_maps', '@\nnormal=normalize((viewMatrix*vec4(gN,0.)).xyz);'],
+      gN=vec3(g.x,1.,g.y);gAO=texture2D(uAG,p/60.+.5).r;}`],
+      ['roughnessmap_fragment', 'float roughnessFactor=gR;'], ['normal_fragment_maps', '@\nnormal=normalize((viewMatrix*vec4(gN,0.)).xyz);'], ['aomap_fragment', OCC],
       ['emissivemap_fragment', 'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vP);'],
-      ['opaque_fragment', `if(uRO>0.&&vR.w>0.){vec2 q=vR.xy/vR.w+gN.xz*.035;float v=max(dot(normal,normalize(vViewPosition)),0.),fr=(.05+.95*pow(1.-v,5.))*smoothstep(.62,.12,gR)*uRO;outgoingLight=mix(outgoingLight,min(texture2D(uRT,q).rgb,vec3(5.)),min(fr*1.5,.85));}\n@`]]);
+      ['opaque_fragment', `if(uRO>0.&&vR.w>0.){vec2 q=vR.xy/vR.w+gN.xz*.035;float v=max(dot(normal,normalize(vViewPosition)),0.),fr=(.04+.96*pow(1.-v,5.))*smoothstep(.55,.08,gR)*uRO;outgoingLight=mix(outgoingLight,min(texture2D(uRT,q).rgb,vec3(6.)),min(fr*1.4,.85));}
+      {float r=max(abs(vP.x),abs(vP.z)),k=smoothstep(uFr.x,uFr.y,r+(vn(vP.xz*.45)-.5)*3.);outgoingLight=mix(outgoingLight,gPh*mix(1.,gD,.75*(1.-smoothstep(uFr.y+2.,uFr.y*2.1,r))),k);}\n@`]]);
   };
   return m;
 }
@@ -136,35 +159,6 @@ export function birdMaterial(depth) {
       ['emissivemap_fragment', '{float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*(rm*.13+vLa*.8);}']]);
   };
   return m;
-}
-
-// ---- cerul: norii se calculează o dată, într-o textură; discul soarelui și stelele rămân clare ----
-export function skyTexture(R, o) {
-  const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { a: { value: new T.Color(o.top) }, b: { value: new T.Color(o.mid) }, c: { value: new T.Color(o.low) }, s: { value: new T.Vector3(...o.sun).normalize() }, sc: { value: new T.Color(o.sunColor) }, cl: { value: o.clouds }, cc: { value: new T.Color(o.cloudColor) }, cs: { value: new T.Color(o.cloudShade || o.top) }, gw: { value: o.halo ?? 1 }, ov: { value: o.cover ?? 0.5 } },
-    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform vec3 a,b,c,s,sc,cc,cs;uniform float cl,gw,ov;${NOISE}
-      float cd(vec2 p){float f=0.,k=.5;for(int i=0;i<6;i++){f+=k*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;k*=.5;}return f;}
-      void main(){float y=(u.y-.12)/.88,el=y*1.5708,az=u.x*6.28318;vec3 n=vec3(cos(el)*sin(az),sin(el),cos(el)*cos(az));float h=n.y;vec3 k=mix(b,a,smoothstep(.02,.62,h));k=mix(c,k,smoothstep(-.06,.24,h));float m=max(0.,dot(n,s));k+=sc*(pow(m,6.)*.13+pow(m,40.)*.3)*gw;
-      if(h>0.&&cl>0.){vec2 p=n.xz/(h+.14)*1.1;p+=vec2(vn(p*1.7),vn(p*1.7+9.))*.35;float f=cd(p*1.25),f2=cd(p*1.25+s.xz*.22);float cv=smoothstep(ov,ov+.24,f)*smoothstep(.0,.16,h)*cl;float li=clamp((f-f2)*3.2+.55,0.,1.);vec3 q=mix(cs,cc,li);q+=sc*pow(m,5.)*.45*(1.-cv*.4)*gw;k=mix(k,q,cv);}
-      gl_FragColor=vec4(k,1.);}` });
-  const rt = new T.WebGLRenderTarget(1024, 512, { type: T.HalfFloatType, depthBuffer: false, wrapS: T.RepeatWrapping }), q = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(), t0 = R.getRenderTarget(); q.frustumCulled = false; sc.add(q); R.setRenderTarget(rt); R.render(sc, new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.setRenderTarget(t0); q.geometry.dispose(); m.dispose(); return rt;
-}
-export function skyMesh(tex, o) {
-  const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: tex }, s: { value: new T.Vector3(...o.sun).normalize() }, sc: { value: new T.Color(o.sunColor) }, d0: { value: o.disc ?? 0.9985 }, st: { value: o.stars || 0 }, dk: { value: o.discPower ?? 9 }, uT: clock },
-    vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: `varying vec3 d;uniform sampler2D t;uniform vec3 s,sc;uniform float d0,st,dk,uT;${NOISE}
-      void main(){vec3 n=normalize(d);vec2 u=vec2(atan(n.x,n.z)/6.28318,.12+.88*asin(clamp(n.y,-.2,1.))/1.5708);vec3 k=textureGrad(t,u,vec2(.0005),vec2(.0005)).rgb;float m=dot(n,s);k+=sc*smoothstep(d0,d0+.0006,m)*dk;
-      if(st>0.&&n.y>.03){vec2 g=vec2(u.x*180./max(.2,1.),n.y*60.);vec2 i=floor(g),f=fract(g)-.5;float h=h21(i);if(h>.86){vec2 q=f-(vec2(h21(i+3.),h21(i+7.))-.5)*.7;q.x*=sqrt(1.-n.y*n.y);k+=vec3(.9,.95,1.)*st*smoothstep(.09,.0,length(q))*(h-.8)*5.*(.7+.3*sin(uT*2.+h*90.));}}
-      gl_FragColor=vec4(k,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }` });
-  const g = new T.Mesh(new T.SphereGeometry(300, 32, 20), m); g.renderOrder = -1; g.frustumCulled = false; return g;
-}
-export function envFrom(R, tex, o, ground) {
-  const sc = new T.Scene(), sk = skyMesh(tex, { ...o, stars: 0, discPower: 3 }); sk.material.toneMapped = false; sc.add(sk);
-  const g = new T.Mesh(new T.CircleGeometry(280, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: ground })); g.position.y = -6; sc.add(g);
-  const tm = R.toneMapping; R.toneMapping = T.NoToneMapping; const p = new T.PMREMGenerator(R), rt = p.fromScene(sc, 0.03, 0.1, 600); R.toneMapping = tm; p.dispose(); sk.geometry.dispose(); sk.material.dispose(); g.geometry.dispose(); g.material.dispose(); return rt;
 }
 
 // ---- frunziș și iarbă ----

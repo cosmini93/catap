@@ -44,7 +44,7 @@ export class FX {
     this.tm = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }); this.tg = new T.CylinderGeometry(1, 1, 1, 6, 1, true);
     this.rg = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); this.bread = new T.Mesh(slice(), this.pm); this.bread.castShadow = true; this.bread.visible = false; scene.add(this.bread);
   }
-  light(l) { this.pu.material.uniforms.uAmb.value.copy(hex(l.sky)).multiplyScalar(l.hi * 0.42).add(hex(l.sun).multiplyScalar(l.si * 0.17)); }
+  light(p) { this.pu.material.uniforms.uAmb.value.setRGB(...p.sun.e).multiplyScalar(0.1).add(new T.Color(...p.sky).multiplyScalar(0.3)); }
 
   // ---- particule: k 0 pană, 1 fum, 2 bucăți tari ----
   puff(x, y, z, r, c, l, o = {}) { this.p.push({ k: 1, x, y, z, vx: 0, vy: 0, vz: 0, r, c, l, t: 0, g: 0, a: 1, sd: R(), dr: 1.2, ...o }); }
