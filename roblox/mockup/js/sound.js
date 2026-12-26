@@ -1,0 +1,17 @@
+// Every sound is made on the spot; there are no audio files.
+let A, out, noise, on = true; const rnd = (a, b) => a + Math.random() * (b - a);
+export const sound = {
+  start() { if (A) { if (A.state === 'suspended') A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); out = A.createGain(); out.gain.value = on ? 0.5 : 0; const k = A.createDynamicsCompressor(); out.connect(k).connect(A.destination); noise = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; },
+  set(v) { on = v; if (out) out.gain.setTargetAtTime(v ? 0.5 : 0, A.currentTime, 0.02); },
+};
+const tone = (f, to, d, v = 0.3, type = 'sine', at = 0) => { if (!A || !on) return; const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.012, d / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); };
+const hiss = (f, q, d, v = 0.3, at = 0, type = 'bandpass', to = f) => { if (!A || !on) return; const t = A.currentTime + at, s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = noise; b.type = type; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + d); b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(g).connect(out); s.start(t, rnd(0, 0.5)); s.stop(t + d + 0.02); };
+const coo = (at = 0, k = 1, v = 0.28) => { tone(430 * k, 520 * k, 0.12, v, 'triangle', at); tone(520 * k, 400 * k, 0.24, v, 'triangle', at + 0.12); };
+Object.assign(sound, {
+  tap() { tone(620, 820, 0.08, 0.34, 'triangle'); }, no() { tone(240, 170, 0.2, 0.34, 'triangle'); },
+  cuckoo() { tone(880, 860, 0.2, 0.26, 'triangle'); tone(698, 680, 0.34, 0.26, 'triangle', 0.24); },
+  tick(k) { hiss(2600 + 900 * k, 3, 0.04, 0.8); tone(900 + 500 * k, 600, 0.045, 0.3, 'square'); }, miss() { tone(300, 190, 0.09, 0.4, 'triangle'); hiss(900, 2, 0.06, 0.4); },
+  gotcha() { tone(500, 1500, 0.12, 0.5, 'triangle'); hiss(1800, 1, 0.14, 0.5); }, gulp() { tone(420, 110, 0.22, 0.4); tone(180, 330, 0.14, 0.3, 'sine', 0.2); }, rumble() { for (let i = 0; i < 9; i++) { hiss(150 + 25 * i, 1.4, 0.09, 0.34, i * 0.09, 'lowpass'); tone(70 + i * 9, 60, 0.08, 0.2, 'sawtooth', i * 0.09); } tone(140, 420, 0.85, 0.1, 'sawtooth'); },
+  blop() { tone(180, 760, 0.12, 0.42); tone(760, 240, 0.12, 0.3, 'sine', 0.1); hiss(700, 1, 0.16, 0.2, 0.05); }, land() { hiss(1400, 0.8, 0.24, 0.5, 0, 'bandpass', 500); tone(130, 70, 0.16, 0.55); }, crack() { for (let i = 0; i < 4; i++) hiss(rnd(1800, 4200), 4, 0.05, 1.3, i * rnd(0.018, 0.035)); }, clear() { [784, 988, 1319].forEach((f, i) => tone(f, f, 0.5, 0.1, 'sine', i * 0.07)); },
+  hatch(rank = 0) { hiss(1200, 0.7, 0.3, 0.3); const s = [[523, 659, 784], [523, 659, 784, 1047], [587, 740, 880, 1175], [523, 659, 784, 1047, 1319], [523, 659, 784, 1047, 1319, 1568, 2093]][rank]; s.forEach((f, i) => { tone(f, f, 0.34, 0.2, 'triangle', 0.05 + i * 0.09); tone(f * 2, f * 2, 0.2, 0.06, 'sine', 0.05 + i * 0.09); }); coo(0.1 + s.length * 0.09, 1.35); }, coo, step() { hiss(500, 1, 0.05, 0.22); }, feathers() { hiss(5200, 0.6, 0.25, 0.16, 0, 'highpass'); [880, 1175].forEach((f, i) => tone(f, f, 0.18, 0.22, 'triangle', i * 0.08)); },
+});

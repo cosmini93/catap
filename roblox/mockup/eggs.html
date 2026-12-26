@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GuGu Agents: Egg-o-Matic</title>
+<meta name="claude:search" content="Playable phone demo of the Egg-o-Matic for the Roblox game GuGu Agents: the Coo-Coo Clock wheel with sunflower seeds, six themed eggs at Feathers and Robux prices, thirty pigeon pets and a walk through Pigeon Plaza with the pet behind you.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="./vendor/fonts.css">
+<link rel="stylesheet" href="./eggs.css">
+</head>
+<body class="loading">
+<canvas id="c" aria-label="The Coo-Coo Clock in Pigeon Plaza"></canvas>
+<svg width="0" height="0" aria-hidden="true"><defs>
+<symbol id="feather" viewBox="0 0 24 24"><path fill="currentColor" d="M20.6 2.6C13 2.4 6.6 6.6 5 13.6c-.3 1.300-.4 2.500-.300 3.700L2.500 20.300l1.500 1.300 2.500-2.800c5.300 1 10.100-1.400 12.100-5.600l-4 .4 4.900-2.600c.7-2 .9-4.900 1.100-8.400zM8 16.200c1.600-4 4.300-7 8.300-9.200-3.200 3-5.400 6-6.800 9.600z"/></symbol>
+<symbol id="seed" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.500c3 3.800 5.300 7.600 5.300 12.200 0 4.900-2.300 8.800-5.300 8.800s-5.300-3.900-5.300-8.800c0-4.600 2.300-8.400 5.300-12.200z"/><path fill="none" stroke="#fff6df" stroke-width="1.500" stroke-linecap="round" d="M12 7v11.500M9.500 11v6M14.500 11v6"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path fill="currentColor" d="M4 3.500h6c1.100 0 2 .7 2 1.700 0-1 .9-1.700 2-1.700h6c.8 0 1.500.6 1.500 1.400v13.200c0 .8-.7 1.400-1.500 1.400h-6c-1.100 0-2 .5-2 1.300 0-.8-.9-1.300-2-1.300H4c-.8 0-1.500-.6-1.500-1.400V4.900c0-.8.7-1.400 1.500-1.400zm7.100 3v10.800h1.800V6.500z"/></symbol>
+<symbol id="on" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l6 5V4L7 9z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.500a5 5 0 0 1 0 7M18.700 5.800a9 9 0 0 1 0 12.400"/></symbol>
+<symbol id="off" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l6 5V4L7 9z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path fill="currentColor" d="M4 6h9.200a3 3 0 0 1 5.600 0H20v2h-1.200a3 3 0 0 1-5.600 0H4zM4 16h1.200a3 3 0 0 1 5.600 0H20v2h-9.200a3 3 0 0 1-5.600 0H4z"/></symbol>
+</defs></svg>
+
+<header id="hud">
+  <span class="pill" title="Feathers"><svg><use href="#feather"/></svg><b id="nF">0</b></span>
+  <span class="pill" title="Free spins"><svg><use href="#seed"/></svg><b id="nS">0</b><i>spins</i></span>
+  <span class="gap"></span>
+  <button class="ico" id="bAlbum" aria-label="Album"><svg><use href="#book"/></svg><small id="nA">0/30</small></button>
+  <button class="ico" id="bSound" aria-label="Sound"><svg><use id="uS" href="#on"/></svg></button>
+  <button class="ico" id="bOpt" aria-label="Opțiuni demo"><svg><use href="#gear"/></svg></button>
+</header>
+<div id="toast" role="status"></div>
+
+<main id="panel">
+  <section id="shop">
+    <div id="carton" role="tablist" aria-label="Eggs"></div>
+    <div class="line"><h1 id="eName"></h1><span id="eFound"></span></div>
+    <ul id="odds"></ul>
+    <button class="big" id="go"></button>
+    <button class="alt" id="more"></button>
+    <p id="note"></p>
+  </section>
+  <section id="card" hidden>
+    <span id="cRare"></span><h2 id="cName"></h2><p id="cText"></p>
+    <button class="big" id="cYes"></button><button class="alt" id="cNo"></button>
+  </section>
+</main>
+
+<div id="walk" hidden><div id="stick"><i></i></div><p id="hint">Drag to walk</p><button class="alt" id="bBack">Back to the eggs</button><button class="big" id="bCoo">Coo!</button></div>
+
+<dialog id="album"><div class="head"><h2>My pigeons</h2><button class="alt" data-close>Close</button></div><p>Tap a pigeon to take it along. Find all five from an egg and the whole gang walks behind you.</p><div id="sets"></div><button class="big" id="aWalk">Walk in the plaza</button></dialog>
+<dialog id="opts" lang="ro"><div class="head"><h2>Opțiuni demo</h2><button class="alt" data-close>Închide</button></div>
+  <p>Nu apar în joc. Aici nu se plătește nimic, prețurile sunt cele din plan.</p>
+  <fieldset><legend>Ouăle cu Robux</legend>
+    <label><input type="radio" name="mode" value="see"><span><b>Întâi roata, apoi plata</b>Rotirea e gratuită, vezi porumbelul prin coajă și plătești doar dacă îl vrei.</span></label>
+    <label><input type="radio" name="mode" value="pay"><span><b>Întâi plata, apoi roata</b>Plătești fără să știi ce iese. În Europa, jocul ar urca la 16+.</span></label></fieldset>
+  <button class="alt" id="oPlus">Adaugă 1.000 de pene și 3 rotiri</button><button class="alt" id="oZero">Ia totul de la capăt</button></dialog>
+<div id="load"><img src="./img/eggs/classic.webp" alt="" width="84" height="84"><b>Warming up the eggs</b></div>
+<script type="module" src="./eggs.js"></script>
+</body>
+</html>

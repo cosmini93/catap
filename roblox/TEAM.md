@@ -34,22 +34,41 @@ O singură regulă: **în Studio lucrează unul singur odată.** Codul și planu
 
 Regula: **pornești pe medium** și urci un singur nivel când o sarcină nu iese din prima sau când o greșeală costă scump. Efort mai mare înseamnă mai lent și mai mult din abonament, nu automat mai bun.
 
-| Sarcina | Claude Code | ChatGPT, în Codex |
-|---|---|---|
-| Obișnuită: ecrane, comenzi, obiecte, clădiri | Opus 5.6, medium | GPT-6.2 Sol, medium |
-| Grea: runda și boții; piața, porumbelul animat | Opus 5.6, high | GPT-6.3 Astra, medium |
-| Riscantă: salvare, Robux, trișat | Opus 5.6, high | GPT-6.3 Astra, high, ca verificator |
-| Măruntă: texte, prețuri, redenumiri | Sonnet 5.6, low sau medium | GPT-6.2 Sol, low |
-| Compară poza din Studio cu macheta | nu e nevoie | GPT-6.1 Terra, medium |
-| Blocaj după două încercări | Opus 5.6, xhigh | GPT-6.3 Astra, xhigh |
+**La începutul fiecărei sarcini, AI-ul îți spune într-un rând ce unealtă, ce model și ce efort să alegi.** Numele modelelor se schimbă des, așa că aici sunt trecute pe trepte:
 
+- **rapid:** cel mai ieftin, pentru mărunțișuri;
+- **principal:** cel recomandat de aplicație pentru cod;
+- **puternic:** cel mai capabil din listă, pentru lucruri grele;
+- **pentru imagini:** cel care compară cel mai bine pozele.
+
+### Pe părți din proiect
+
+| Parte | Claude Code, codul | ChatGPT în Codex, construcția |
+|---|---|---|
+| Plan, texte, machete | principal, medium | nu e nevoie |
+| 0. Proba de drum | principal, medium | principal, low |
+| 1A. Runda în Park | principal, high | puternic, medium la porumbel; principal, medium la hartă |
+| 1B. Piața, portalul, salvarea | principal, high la salvare; medium la portal | puternic, medium |
+| 1C. Magazine, Egg-o-Matic, Robux | principal, high la ouă și Robux; medium la ecrane | puternic, medium la porumbei și ceas; principal, medium la obiecte |
+| 2. Mai mulți jucători, vot, fantome | principal, high | principal, medium |
+| 3. Pigeon School, premii | principal, medium | principal, medium |
+| 4. Spies, hărți noi | principal, high | principal, medium |
+| 5. Misiuni, sezoane | principal, medium; rapid, low la texte | principal, medium |
+
+### Când te abați de la tabel
+
+- **Verificarea codului cu salvare, Robux sau trișat:** ChatGPT, puternic, high.
+- **Comparația între Studio și machetă:** ChatGPT, pentru imagini, medium.
+- **Texte, prețuri, redenumiri:** rapid, low.
+- **Blocaj după două încercări:** aceeași unealtă, xhigh, într-o conversație nouă.
 - Fără `max`, `ultra`, `ultracode` și `persistent`: consumă mult și nu ajută la sarcini mici și clare.
-- În Claude Code: `/model opus`, apoi `/effort medium`. În Codex: `/model`, unde alegi și modelul, și efortul.
+
+### Cum le alegi
+
+- În Claude Code: `/model`, apoi `/effort medium`. În Codex: `/model`, unde alegi și modelul, și efortul.
 - O conversație nouă la fiecare sarcină. Una lungă consumă mai mult și încurcă lucrurile.
 - La o sarcină grea ceri întâi planul, îl aprobi, apoi lași lucrul.
-- Coloana Level din `TASKS.md` spune ce efort cere fiecare sarcină.
-
-Modelele se schimbă des. Dacă unul nu apare la tine, îl iei pe cel recomandat din aceeași listă și păstrezi efortul.
+- În `TASKS.md`, fiecare sarcină are scris modelul și efortul ei.
 
 ## Pornirea
 

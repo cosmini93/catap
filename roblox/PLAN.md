@@ -13,7 +13,7 @@ Nume de lucru: **GuGu Agents** (de verificat dacă e liber). „GuGu Pigeon Agen
 
 ![Lobby](img/lobby.jpg)
 
-Piață rotundă de oraș vechi, după-amiază caldă, culori vii. Totul stă pe un cerc în jurul fântânii, așa că nimeni nu se rătăcește. Macheta 3D e în `mockup/`.
+Piață rotundă de oraș vechi, după-amiază caldă, culori vii. Totul stă pe un cerc în jurul fântânii, așa că nimeni nu se rătăcește. Macheta 3D e în `mockup/`, iar tonomatul de ouă se poate și încerca, în `mockup/eggs.html`.
 
 - **Intrarea:** jucătorul apare în față, cu fântâna și cele patru portaluri drept înainte.
 - **Fountain:** în mijloc, cu statuia porumbelului cu fedora, semnul jocului.
@@ -22,7 +22,7 @@ Piață rotundă de oraș vechi, după-amiază caldă, culori vii. Totul stă pe
 - **Hat Shop, Optics:** în stânga. **Armory, Gadget Lab:** în dreapta. Fiecare are pe acoperiș obiectul uriaș pe care îl vinde.
 - **Pigeon School:** în stânga intrării, primul lucru lângă un jucător nou.
 - **Agents of the Day:** podium în dreapta intrării, cu avatarele primilor trei.
-- **Egg-o-Matic:** tonomatul de ouă, în spatele intrării, cu porumbeii Funny și Dangerous pe piedestale (punctul 7).
+- **Egg-o-Matic:** un ceas cu cuc uriaș, în spatele intrării, cu trei ouă pe pene într-o parte și trei pe Robux în cealaltă (punctul 8).
 - **Porumbei adevărați** peste tot: fug când alergi prin ei, vin când le arunci pâine.
 - Mai târziu: **Trophy Roof**, unde se ajunge sărind, și **Quest Board** cu misiunile zilei.
 
@@ -70,7 +70,7 @@ Mai târziu, câte unul pe actualizare:
 - **Mesaje** mici, pe margine, niciodată în centrul ecranului.
 - **Gazda unei runde private** alege cu sau fără indicii ajutătoare.
 - **Cine e scos alege:** **Stay as ghost** sau **Back to plaza**. Butonul de ieșire rămâne la vedere tot timpul cât ești fantomă, iar penele câștigate până atunci se păstrează.
-- **Fantoma** zboară liber, pariază pe câștigător, votează cel mai convingător porumbel și poate speria stolul o singură dată. Nu poate vorbi cu cei vii și nu află cine e agent, ca să nu-i poată spune unui prieten.
+- **Fantoma** zboară liber, ghicește câștigătorul (fără miză), votează cel mai convingător porumbel și poate speria stolul o singură dată. Nu poate vorbi cu cei vii și nu află cine e agent, ca să nu-i poată spune unui prieten.
 
 ## 5. Antrenamentul: „Pigeon School”
 
@@ -106,14 +106,14 @@ Moneda se numește **Feathers** și se câștigă jucând.
 
 | Faptă | Feathers |
 |---|---|
-| Rundă terminată | 10 |
+| Rundă terminată | 15 |
 | Agent găsit | 10 |
 | Victorie | 20 |
 | Nedemascat toată runda | 10 |
 | Porumbel nevinovat împușcat | −5, niciodată sub zero pe rundă |
-| Prima victorie a zilei | 50 |
+| Prima rundă terminată a zilei | 50 |
 
-O rundă obișnuită ar aduce 30–50.
+După o simulare cu jucători închipuiți, o rundă aduce cam 18 Feathers unui începător, 32 unui jucător mediu și 52 unuia foarte bun. Fiecare rundă terminată dă și o învârtire gratuită la ouăle cu Robux (punctul 8).
 
 ### Două serii în fiecare magazin
 
@@ -125,38 +125,14 @@ Fiecare magazin are raftul **Classic**, cu pene, și raftul **Premium**, cu Robu
 | Optics | Aviators, Monocle, 3D Glasses: 100–800 | Funny: Googly Eyes, Disco Shades. Dangerous: Laser Eyes, Cyber Visor: 10–59 |
 | Armory (aspectul armei) | Wooden, Water Pistol, Umbrella, Golden: 200–1200 | Funny: Banana Blaster, Rubber Chicken. Dangerous: Dragon Cannon, Plasma Beak: 25–89 |
 | Gadget Lab (aspectul gadgetului) | Tin Radar, Striped Smoke: 150–500 | Funny: Disco Radar, Confetti Firecracker. Dangerous: Dragon Smoke, Shark Decoy: 10–59 |
-| Egg-o-Matic | ouă cu porumbei obișnuiți: 150–1000 | porumbei anume, fără noroc: 19–89 |
+| Egg-o-Matic | Classic, Farm și Dino Egg: 100, 250 și 500 | Snack, Hero și Legend Egg: 20, 50 și 90 |
 | Pene și gesturi | Snow White, Midnight, Moonwalk, Opera Coo: 150–2000 | Funny: Rainbow Glitter. Dangerous: Lava Feathers: 19–79 |
 
 - **Periculos la vedere, egal în rundă.** Un Dragon Cannon arată și sună altfel, dar trage exact ca pistolul simplu. Gadgeturile în sine se iau numai cu pene. Dacă Robux ar aduce victorii, ceilalți jucători ar pleca.
 - În lobby poți proba orice obiect 30 de secunde înainte să-l cumperi.
-- Mai târziu: un obiect Premium nou în fiecare săptămână și pachete.
+- Mai târziu: obiecte Premium noi și pachete, care rămân apoi în magazin. Fără oferte cu ceas: îi grăbesc pe copii și ridică vârsta recomandată în Europa.
 
-### Egg-o-Matic: porumbelul care te urmează
-
-![Egg-o-Matic](img/pets.jpg)
-
-**Cu pene, din tonomat.** Bagi pene, oul cade, se clatină și crapă în fața tuturor.
-
-| Ou | Preț | Șanse |
-|---|---|---|
-| Plain Egg | 150 | Dusty 40%, Ginger 30%, Freckles 20%, Snowy 10% |
-| Speckled Egg | 400 | Rosie 45%, Midnight 35%, Chef Coo 15%, Mini Fedora 5% |
-| Golden Egg | 1000 | Marble 50%, Royal 35%, Rainbow 14%, Golden Gugu 1% |
-
-Șansele scriu pe tonomat. Un porumbel pe care îl ai deja îți dă înapoi o treime din preț.
-
-**Cu Robux, direct.** Vezi exact ce cumperi:
-- **Funny:** Toast Pigeon 19, Wind-Up Gus 29, Astro Coo 39.
-- **Dangerous:** Ninja 49, Captain Peck 69, Lava Drake 89.
-
-Fiecare are un număr al lui, pe buton: Ninja dispare într-un nor, Lava Drake suflă foc (fără să lovească), Toast Pigeon sare din prăjitor.
-
-Porumbelul te urmează în lobby și îți ține companie când ești fantomă. În rundă așteaptă acasă, altfel te-ar da de gol.
-
-**De ce ouăle cu noroc sunt numai pe pene:** Roblox are reguli stricte pentru lucruri la întâmplare plătite cu Robux, inclusiv prin monede cumpărate cu Robux, și le blochează pentru o parte din jucători. De aceea **penele nu se vând pe Robux**.
-
-**Gadgeturi**, cel mult două pe rundă:
+### Gadgeturi, cel mult două pe rundă
 
 | Gadget | Ce face | Preț |
 |---|---|---|
@@ -171,16 +147,97 @@ Porumbelul te urmează în lobby și îți ține companie când ești fantomă. 
 Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le vezi doar tu**; ceilalți le văd în lobby, la demascare, în reluare și pe podiumul câștigătorilor.
 
 ### Robux, de la început
-- Raftul Premium din fiecare magazin și porumbeii Funny și Dangerous. La lansare: câte două obiecte Premium de magazin, plus cei șase porumbei; restul vin pe rând.
+- Raftul Premium din fiecare magazin și ouăle Snack, Hero și Legend. La lansare: câte două obiecte Premium de magazin; restul vin pe rând.
+- **Penele nu se vând pe Robux.** Altfel și ouăle cu pene ar deveni noroc plătit, cu regulile lui.
 - **Supporter Statue:** donații cu mulțumire în lobby și locul în Top Supporters, fără avantaje.
 - Server privat pentru prieteni.
 - **Toate prețurile sunt între 10 și 90 Robux**, inclusiv donațiile (10, 25, 50, 90) și serverul privat. Cumpărăturile se pot încerca în Roblox Studio fără Robux adevărați.
 - Un obiect plătit trebuie să ajungă la jucător o singură dată și să rămână al lui, chiar dacă serverul cade în acel moment. De aceea salvarea vine odată cu magazinul, la pasul 1.
 
-## 8. Alte idei adunate
+## 8. Egg-o-Matic: porumbelul care te urmează
+
+![Egg-o-Matic](img/clock.jpg)
+
+Un ceas cu cuc uriaș. Cadranul e o roată cu 20 de semințe de floarea-soarelui și cu portretele porumbeilor. În căsuța cucului stă **Mama Gugu**, cu bigudiuri și ochelari.
+
+1. Alegi un ou, iar roata se învârte.
+2. Mama Gugu pândește semințele, ciugulește una și o înghite. GULP!
+3. Se umflă și, BLOP, oul cade în cuib.
+4. Oul crapă într-un nor de pene, iar porumbelul se ține după tine prin piață.
+
+Totul ține cam 7 secunde, sau 3 dacă atingi ecranul. Serverul trage la sorți înainte să pornească roata, deci animația doar arată rezultatul. Nu are trucuri de tipul „aproape ai câștigat”.
+
+![Povestea unui ou](img/story.jpg)
+
+### Șase ouă, câte cinci porumbei
+
+![Cei 30 de porumbei](img/buddies.jpg)
+
+| Ou | Preț | Porumbei |
+|---|---|---|
+| Classic Egg | 100 Feathers, primul e gratuit | Dusty, Ginger, Freckles, Snowy, Golden Gugu |
+| Farm Egg | 250 Feathers | Moo, Oinker, Woolly, Cluck, Uni-Coo |
+| Dino Egg | 500 Feathers | Stego-Coo, Tricera-Peck, Raptor Ray, Ptero-Pidge, Pidge Rex |
+| Snack Egg | 20 Robux | Toasty, Sprinkles, Pizza Pidge, Popcorn Pete, Burger Baron |
+| Hero Egg | 50 Robux | Sheriff Beak, Astro Coo, Captain Peck, Shadow Ninja, Baron von Coo |
+| Legend Egg | 90 Robux | Robo Beak, Thunder Talon, Frost Phoenix, Lava Drake, Galaxy Gugu |
+
+- **Șanse:** 35% Common, 30% Uncommon, 20% Rare, 10% Epic, 5% Mythic, adică 7, 6, 4, 2 și 1 din cele 20 de semințe. Se văd mereu sub roată.
+- **Fără dubluri:** porumbelul pe care îl ai dispare de pe roată, iar șansele rămase se arată la zi. După cinci ouă ai toată seria.
+- **Fiecare are un număr al lui:** Shadow Ninja dispare într-un nor, Lava Drake suflă foc fără să lovească, Popcorn Pete pocnește când sari.
+- **Seria completă** îți dă toată gașca: cei cinci merg după tine în șir.
+- În rundă porumbelul așteaptă acasă, altfel te-ar da de gol. Când ești fantomă, îți ține companie.
+- Mai târziu, teme noi la aceleași prețuri: Ocean, Candy, Spooky, Snow.
+
+### Cât adună un jucător
+
+| Jucător, 6 runde pe zi | Classic, 100 | Farm, 250 | Dino, 500 | Toate cele 15 |
+|---|---|---|---|---|
+| Începător | 15 minute | 41 de minute | 85 de minute | 27 de zile |
+| Mediu | 10 minute | 29 de minute | 56 de minute | 18 zile |
+| Foarte bun | 7 minute | 20 de minute | 37 de minute | 12 zile |
+
+Numerele vin din aceeași simulare; se reglează după primele runde adevărate.
+
+### Ouăle cu Robux: întâi roata, apoi plata
+
+- **Cu pene:** plătești, roata se învârte, oul crapă pe loc.
+- **Cu Robux:** roata e gratuită. Primești o învârtire la fiecare rundă terminată și poți strânge trei. Oul e transparent: vezi cine doarme în el și cât costă. Îl scoți cu 20, 50 sau 90 Robux ori îl lași în cuib, unde te așteaptă până învârți iar același ou.
+- După 10 învârtiri la un ou îți alegi singur porumbelul.
+- Învârtirile nu se vând și nu vin la pachet cu nicio cumpărătură.
+
+**De ce așa.** Când plătești înainte să știi ce iese, Roblox îl numește „paid random item”, iar în Europa jocul primește din oficiu PEGI 16. Ar rămâne pe dinafară chiar copiii pentru care sunt gândite ouăle. Cu roata întâi, fiecare cumpără un porumbel pe care îl vede.
+
+**Cealaltă variantă,** plata înainte de roată, se poate face, cu prețul acesta: 16+ în Europa și oul ascuns în țările unde nu e permis. Amândouă se pot încerca în machetă; decizia e a ta.
+
+## 9. Grafica
+
+![Trei niveluri de grafică](img/graphics.jpg)
+
+**Nivelul ales: B, cartoon neted.** Forme rotunjite, culori vii, lumină caldă de zi, umbre moi.
+
+- Se potrivește cu avatarurile Roblox. Lângă un porumbel realist, avatarul pare lipit peste poză.
+- Merge pe telefoane modeste. 150 de porumbei realiști trec singuri de un milion de triunghiuri, cât dă ghidul Roblox ca exemplu pentru toată scena.
+- Violența desenată primește de obicei o clasificare mai mică decât cea realistă.
+
+**Două feluri de porumbei.** În rundă, proporții naturale și același model pentru toți, ca agentul să nu se vadă. În lobby, porumbelul care te urmează e mic, cu cap mare și ochi mari.
+
+| Ce | Limită |
+|---|---|
+| Piața pe telefon, în cel mai aglomerat unghi | 500 de desenări, 500.000 de triunghiuri |
+| Runda | 400 de desenări, 300.000 de triunghiuri |
+| Porumbel din stol | 1.500 de triunghiuri, o formă, o textură de 256 |
+| Porumbel care te urmează | 3.000 de triunghiuri, o textură de 256 |
+| Pălărie sau ochelari | 1.500 de triunghiuri |
+| Clădire | 8.000 de triunghiuri |
+| Texturi | 1024 pentru cea comună, 512 pentru firme, 256 pentru rest |
+
+O „desenare” e o comandă dată plăcii grafice; obiectele identice se desenează împreună. Limitele sunt cel mult jumătate din exemplul Roblox pentru un telefon modest, ca să rămână loc pentru jucători și efecte. Am verificat în machetă că porumbeii reduși la aceste limite arată aproape la fel; în Roblox încă nu.
+
+## 10. Alte idei adunate
 
 **Ca să revină**
-- Trei misiuni pe zi: „Get 2 agents without missing”, „Survive the hawk twice”.
+- Trei misiuni pe zi: „Get 2 agents without missing”, „Survive the hawk twice”. Cine lipsește o zi nu pierde nimic.
 - Ranguri: Hatchling, Courier, Field Agent, Spymaster, Head Pigeon.
 - Album de timbre: câte trei stele pe fiecare hartă, din campania existentă.
 - Sezoane: Winter Market iarna, dovleci toamna.
@@ -204,7 +261,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 - Eliminare urmată de plictiseală: runde scurte și fantome cu rol.
 - Cozi goale: de aceea patru portaluri, nu șapte.
 
-## 9. Cum se construiește
+## 11. Cum se construiește
 
 - **Echipa:** Claude, ChatGPT și tu; cine ce face scrie în `TEAM.md`.
 - **Limbaj:** Luau, ținut ca fișiere aici și trimis în Roblox Studio cu Rojo.
@@ -216,7 +273,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
   - telefonul primește doar poziții și gesturi, niciodată cine e agent;
   - numele, bulele de chat și vocea nu apar deasupra porumbeilor.
 - **Telefoane:** mișcările fine ale porumbeilor se calculează pe telefon, iar serverul trimite doar strictul necesar.
-- **Grafica:** pornește de la stilul variantei clasice.
+- **Grafica:** cartoon neted, cu limitele de la punctul 9.
 
 ### Pași
 
@@ -232,12 +289,21 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 
 Pasul 1 răspunde la singura întrebare care contează la început: e distractiv să te prefaci că ești porumbel?
 
-## 10. De verificat înainte de lansare
+## 12. Lansarea: ce cere Roblox
 
-Paginile oficiale Roblox nu s-au putut deschide de aici; ce urmează vine din rezultate de căutare și trebuie confirmat pe create.roblox.com.
+Regulile Roblox sunt din documentația lor oficială (`github.com/Roblox/creator-docs`), citită pe 26 decembrie 2026. Cele PEGI vin din rezultate de căutare, fiindcă pegi.info nu s-a putut deschide de aici.
 
-- Din 2026, un joc nou pare să fie vizibil întâi doar celor de 16+ și prietenilor de încredere, după verificarea vârstei autorului.
-- Pentru cei sub 16 ani ar fi nevoie de o evaluare și de un abonament sau o taxă.
-- Clasificarea de conținut: pistoalele o pot ridica. Variantă pregătită: aruncătoare de semințe sau de vopsea, cu porumbelul găsit care pleacă într-un nor de pene. Fără sânge oricum.
-- Câți jucători și porumbei duce un server pe telefoane slabe: se măsoară la pasul 1.
-- Numele și imaginile trebuie să fie ale noastre, fără nimic din Pigeon Agents.
+| Cine poate juca | Ce trebuie |
+|---|---|
+| 16+ și prietenii de încredere | cont în regulă, cu vârsta verificată; gratuit |
+| 9–15 ani (Roblox Select) | identitate verificată, verificare în doi pași, chestionarul de conținut, 1.000 Robux returnabili sau abonament de cel puțin două luni, apoi 100 de jucători implicați de 16+ în 60 de zile |
+| 5–8 ani (Roblox Kids) | la fel, iar conținutul să fie Minimal sau Mild |
+
+- **Deci jocul pornește la 16+** și se deschide pentru copii după ce strânge jucătorii ceruți.
+- **Pistoalele** pot ridica clasificarea. Variantă pregătită: aruncătoare de semințe sau de vopsea, cu porumbelul găsit care pleacă într-un nor de pene. Fără sânge oricum.
+- **Pariurile sunt interzise**, iar decorul de cazinou ridică vârsta. De aceea fantoma ghicește fără miză, iar roata e un ceas cu cuc.
+- **Fără cuvântul „hangout”** în titlu și descriere: jocurile sociale primesc 16+ din oficiu. La noi lobby-ul e sala de așteptare, jocul e runda.
+- **Ouăle cu Robux:** la chestionar se întreabă dacă cumperi ceva la întâmplare. Cu roata întâi, răspunsul nostru e nu; de confirmat atunci.
+- **Prețuri regionale:** Roblox poate cobori automat prețul în unele țări, cu cel mult 70%. Se poate opri dacă vrei minimum 10 Robux peste tot.
+- **Telefoane slabe:** câți jucători și porumbei duce un server se măsoară la pasul 1.
+- **Numele și imaginile** trebuie să fie ale noastre, fără nimic din Pigeon Agents.

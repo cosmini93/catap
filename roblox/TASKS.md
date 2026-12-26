@@ -4,37 +4,42 @@ Studio: free
 
 Status: open, working, review, owner test, done.
 
+Model tiers, explained in `TEAM.md`: fast = rapid, main = principal, strong = puternic. Tell the owner the current name of the model before starting.
+
 ## Step 0: try the workflow
 
-| # | Task | Role | Level | Done when | Status |
+| # | Task | Role | Model, effort | Done when | Status |
 |---|---|---|---|---|---|
-| 0.1 | Project skeleton and `Contracts.luau`: names of items, places, attachments | Engineer | medium | the project opens in Studio without errors | open |
-| 0.2 | Park bench model | Builder | low | it loads, stands on the ground and can be walked around | open |
-| 0.3 | Script that places the bench from the contract | Engineer | low | the bench appears when the game starts | open |
+| 0.1 | Project skeleton and `Contracts.luau`: names of items, places, attachments | Engineer | main, medium | the project opens in Studio without errors | open |
+| 0.2 | Park bench model | Builder | main, low | it loads, stands on the ground and can be walked around | open |
+| 0.3 | Script that places the bench from the contract | Engineer | main, low | the bench appears when the game starts | open |
 
 ## Step 1A: one good round
 
-| # | Task | Role | Level | Needs | Done when | Status |
+| # | Task | Role | Model, effort | Needs | Done when | Status |
 |---|---|---|---|---|---|---|
-| 1.1 | Pigeon model with walk, peck, coo, fly | Builder | high | 0.1 | 34 of them move smoothly on a phone | open |
-| 1.2 | Park map | Builder | medium | 0.1 | a player can cross it without getting stuck | open |
-| 1.3 | Flock behaviour and bots | Engineer | high | 0.1 | bots can be told apart only by behaviour | open |
-| 1.4 | Round: start, shooting, suspicion, end, results | Engineer | high | 1.3 | ten rounds in a row end by themselves | open |
-| 1.5 | Phone controls and small side messages | Engineer | medium | 1.4 | the owner finishes a round on a phone | open |
+| 1.1 | Flock pigeon with walk, peck, coo, fly | Builder | strong, medium | 0.1 | 50 of them move smoothly on a phone, within the budget | open |
+| 1.2 | Park map | Builder | main, medium | 0.1 | a player can cross it without getting stuck | open |
+| 1.3 | Flock behaviour and bots | Engineer | main, high | 0.1 | bots can be told apart only by behaviour | open |
+| 1.4 | Round: start, shooting, suspicion, end, results | Engineer | main, high | 1.3 | ten rounds in a row end by themselves | open |
+| 1.5 | Phone controls and small side messages | Engineer | main, medium | 1.4 | the owner finishes a round on a phone | open |
 
 ## Step 1B: the plaza
 
-| # | Task | Role | Level | Needs | Done when | Status |
+| # | Task | Role | Model, effort | Needs | Done when | Status |
 |---|---|---|---|---|---|---|
-| 1.6 | Plaza, following `mockup/` and `img/` | Builder | high | 1A | it matches the pictures and runs smoothly on a phone | open |
-| 1.7 | Solo portal, turning into a pigeon, return | Engineer | medium | 1.4 | there and back five times without errors | open |
-| 1.8 | Saving Feathers and items | Engineer | high | 1.4 | nothing is lost after leaving and rejoining | open |
+| 1.6 | Plaza, following `mockup/` and `img/` | Builder | strong, medium | 1A | it matches the pictures and stays within the budget on a phone | open |
+| 1.7 | Solo portal, turning into a pigeon, return | Engineer | main, medium | 1.4 | there and back five times without errors | open |
+| 1.8 | Saving Feathers, items, buddies and free spins | Engineer | main, high | 1.4 | nothing is lost after leaving and rejoining | open |
 
-## Step 1C: shops
+## Step 1C: shops and eggs
 
-| # | Task | Role | Level | Needs | Done when | Status |
+| # | Task | Role | Model, effort | Needs | Done when | Status |
 |---|---|---|---|---|---|---|
-| 1.9 | First Classic and Premium items, six Premium pets, first egg pets | Builder | medium | 1.6 | each looks right on an avatar and on a phone | open |
-| 1.10 | Shop screens, try-on, Feathers purchases | Engineer | medium | 1.8 | an item bought with Feathers stays bought | open |
-| 1.11 | Robux purchases and donations | Engineer | high | 1.10 | test purchases are granted once, also when the server stops midway | open |
-| 1.12 | Egg-o-Matic, hatching, follower pet | Engineer | medium | 1.9, 1.10 | odds over 10,000 test eggs match the table | open |
+| 1.9 | Tool that turns the buddies in `mockup/js/buddies.js` into `.glb` files with separate parts and one baked 256 texture | Engineer | main, high | 0.1 | Dusty and Galaxy Gugu look like `img/buddies.jpg` in Studio, within the budget | open |
+| 1.10 | All 30 buddies, six eggs, the clock with Mama Gugu | Builder | strong, medium | 1.6, 1.9 | they match `img/clock.jpg` and `img/buddies.jpg` on a phone | open |
+| 1.11 | First Classic and Premium shop items | Builder | main, medium | 1.6 | each looks right on an avatar and on a phone | open |
+| 1.12 | Shop screens, try-on, Feathers purchases | Engineer | main, medium | 1.8 | an item bought with Feathers stays bought | open |
+| 1.13 | Robux purchases and donations | Engineer | main, high; the other role reviews with strong, high | 1.12 | test purchases are granted once, also when the server stops midway | open |
+| 1.14 | Egg-o-Matic, as in `mockup/eggs.html`: wheel, free spins, album | Engineer | main, high | 1.10, 1.13 | odds over 10,000 test eggs match the table; no path pays Robux before the pigeon is shown; no purchase adds a spin | open |
+| 1.15 | Buddies that follow you, one or the whole gang | Engineer | main, medium | 1.10 | 16 players with five buddies each stay within the plaza budget | open |

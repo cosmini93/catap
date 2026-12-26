@@ -1,0 +1,33 @@
+// Small particles (feathers, straw, stars, smoke, sparks): one draw call for everything.
+import * as T from '../vendor/three.module.min.js';
+
+const PI = Math.PI, N = 260, KINDS = ['feather', 'star', 'dot', 'puff', 'flake', 'bolt', 'straw', 'shell'], c = new T.Color();
+function atlas() {
+  const S = 128, k = document.createElement('canvas'); k.width = S * 4; k.height = S * 2; const x = k.getContext('2d'); x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
+  const cell = (i, f) => { x.save(); x.translate((i % 4 + 0.5) * S, ((i >> 2) + 0.5) * S); f(); x.restore(); }, star = (n, a, b) => { x.beginPath(); for (let i = 0; i < n * 2; i++) { const r = i & 1 ? b : a, q = i * PI / n; x.lineTo(Math.sin(q) * r, -Math.cos(q) * r); } x.fill(); };
+  cell(0, () => { x.beginPath(); x.moveTo(0, -56); x.quadraticCurveTo(38, -18, 8, 40); x.lineTo(0, 58); x.lineTo(-8, 40); x.quadraticCurveTo(-34, -18, 0, -56); x.fill(); x.globalCompositeOperation = 'destination-out'; x.lineWidth = 4; for (const [a, b] of [[-10, 22], [12, 26], [-28, -20]]) { x.beginPath(); x.moveTo(0, a + 12); x.lineTo(b, a); x.stroke(); } });
+  cell(1, () => star(5, 56, 25)); cell(2, () => { const g = x.createRadialGradient(0, 0, 4, 0, 0, 56); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-60, -60, 120, 120); });
+  cell(3, () => { for (const [a, b, r] of [[-20, 8, 30], [18, 12, 30], [0, -16, 34], [0, 14, 30]]) { const g = x.createRadialGradient(a, b, 2, a, b, r); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-60, -60, 120, 120); } });
+  cell(4, () => { x.lineWidth = 9; for (let i = 0; i < 6; i++) { x.rotate(PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -52); x.moveTo(-14, -42); x.lineTo(0, -28); x.lineTo(14, -42); x.stroke(); } });
+  cell(5, () => { x.beginPath(); for (const [a, b] of [[8, -56], [-26, 8], [-2, 8], [-12, 56], [28, -10], [4, -10]]) x.lineTo(a, b); x.fill(); }); cell(6, () => { x.lineWidth = 9; x.beginPath(); x.moveTo(-6, -54); x.quadraticCurveTo(8, 0, -2, 54); x.stroke(); }); cell(7, () => { x.beginPath(); for (const [a, b] of [[-34, -20], [10, -40], [38, 6], [4, 34], [-30, 26]]) x.lineTo(a, b); x.fill(); });
+  const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; return t;
+}
+export class Sparks {
+  constructor(S) {
+    const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const A = (k, n) => { const a = new T.InstancedBufferAttribute(new Float32Array(N * n), n).setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; };
+    this.a = A('iP', 4); this.b = A('iC', 4); this.d = A('iR', 2); g.instanceCount = 0; this.g = g; this.l = [];
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: atlas() } }, vertexShader: 'attribute vec4 iP,iC;attribute vec2 iR;varying vec2 vU;varying vec4 vC;void main(){float s=sin(iR.x),c=cos(iR.x);vec4 p=viewMatrix*vec4(iP.xyz,1.);p.xy+=mat2(c,s,-s,c)*position.xy*iP.w;gl_Position=projectionMatrix*p;vC=iC;vU=(vec2(mod(iR.y,4.),1.-floor(iR.y/4.))+uv)/vec2(4.,2.);}', fragmentShader: 'uniform sampler2D map;varying vec2 vU;varying vec4 vC;void main(){float a=texture2D(map,vU).a*vC.a;if(a<.01)discard;gl_FragColor=vec4(vC.rgb,a);\n#include <colorspace_fragment>\n}' });
+    const k = this.mesh = new T.Mesh(g, m); k.frustumCulled = false; k.renderOrder = 5; S.add(k);
+  }
+  /* kind, position, count, {c colours, v speed, up, s size, g gravity, life, spread, drag, spin} */
+  burst(kind, [x, y, z], n, o = {}) { const { c: cs = ['#fff'], v = 2, up = 1, s = 0.3, g = 4, life = 1.2, spread = 0.2, drag = 1.5, spin = 5, grow = 0 } = o; for (let i = 0; i < n && this.l.length < N; i++) { const a = Math.random() * PI * 2, e = Math.acos(Math.random() * 1.6 - 0.6), r = v * (0.4 + Math.random() * 0.6), L = life * (0.7 + Math.random() * 0.5), R = () => (Math.random() - 0.5) * 2 * spread; this.l.push({ x: x + R(), y: y + R(), z: z + R(), vx: Math.sin(e) * Math.cos(a) * r, vy: Math.cos(e) * r + up, vz: Math.sin(e) * Math.sin(a) * r, s: s * (0.7 + Math.random() * 0.6), g, L, t: 0, drag, r: Math.random() * 6, w: (Math.random() - 0.5) * 2 * spin, k: KINDS.indexOf(kind), c: cs[Math.floor(Math.random() * cs.length)], grow }); } }
+  update(dt) {
+    let i = 0; this.l = this.l.filter(p => (p.t += dt) < p.L); for (const p of this.l) { const f = Math.exp(-p.drag * dt); p.vx *= f; p.vz *= f; p.vy = p.vy * f - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt; const k = p.t / p.L; this.a.setXYZW(i, p.x, p.y, p.z, p.s * (1 + p.grow * k) * Math.min(1, p.t * 12)); c.set(p.c); this.b.setXYZW(i, c.r, c.g, c.b, Math.min(1, (1 - k) * 2.5)); this.d.setXY(i, p.r, p.k); i++; }
+    this.g.instanceCount = i; if (i) this.a.needsUpdate = this.b.needsUpdate = this.d.needsUpdate = true; this.mesh.visible = i > 0;
+  }
+  /* the little extra each special pigeon has: p = position at its feet, called every frame while it is on screen */
+  trail(fx, [x, y, z], dt, moving = 1) {
+    this.acc = (this.acc || 0) + dt * (moving ? 1 : 0.55); const each = { gold: 0.16, star: 0.14, pop: 0.3, smoke: 0.12, bat: 0.35, bolt: 0.28, snow: 0.09, fire: 0.07, galaxy: 0.12 }[fx]; if (!each || this.acc < each) return; this.acc = 0; const at = (h, r) => [x + (Math.random() - 0.5) * r, y + h, z + (Math.random() - 0.5) * r];
+    ({ gold: () => this.burst('star', at(0.4, 0.9), 1, { c: ['#ffe07a', '#ffc52e'], v: 0.3, up: 0.7, s: 0.16, g: 0.3 }), star: () => this.burst('star', at(0.5, 0.8), 1, { c: ['#ff7a9a', '#ffe04a', '#6fe08a', '#66c8ff', '#c08bff'], v: 0.4, up: 0.5, s: 0.18, g: 0.4 }), pop: () => this.burst('puff', at(1.3, 0.2), 1, { c: ['#fffaf0'], v: 0.7, up: 2.4, s: 0.26, g: 6 }), smoke: () => this.burst('puff', at(0.2, 0.7), 1, { c: ['#6a6880', '#8f8ca6'], v: 0.3, up: 0.5, s: 0.45, g: -0.4, grow: 1 }), bat: () => this.burst('puff', at(0.15, 0.9), 1, { c: ['#4a2a5a', '#7a1f38'], v: 0.3, up: 0.3, s: 0.45, g: -0.2, grow: 1 }), bolt: () => this.burst('bolt', at(1.1, 1), 1, { c: ['#ffe95a', '#fff6b0'], v: 0.8, up: 0.2, s: 0.36, g: 0, life: 0.35, spin: 1 }), snow: () => this.burst('flake', at(1.2, 1.1), 1, { c: ['#ffffff', '#bfeaff'], v: 0.3, up: 0, s: 0.15, g: 0.9 }), fire: () => this.burst('dot', at(1.25, 0.25), 1, { c: ['#ff5a14', '#ff9a2e', '#ffd04a'], v: 0.3, up: 1.2, s: 0.3, g: -1.2, life: 0.6 }), galaxy: () => this.burst('star', at(0.7, 1.3), 1, { c: ['#ff8ad8', '#8ff4ff', '#fff27a'], v: 0.15, up: 0.15, s: 0.14, g: 0, life: 1.6 }) })[fx]();
+  }
+}
