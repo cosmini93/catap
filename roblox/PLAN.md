@@ -7,17 +7,23 @@ Numerele sunt puncte de pornire, de reglat după primele runde jucate cu oameni.
 
 În lobby ești avatarul tău. La start devii porumbel, într-un stol în care majoritatea sunt porumbei adevărați, conduși de joc. Te porți ca ei, îi observi pe ceilalți și îi scoți pe agenții ascunși înainte să te găsească ei.
 
-Nume posibile (de verificat dacă sunt libere): **Pigeon Undercover**, **Coo Undercover**, **Operation Coo**, **Fake Pigeon**.
+Nume de lucru: **GuGu Agents** (de confirmat și de verificat dacă e liber). „GuGu Pigeon Agents” conține întreg numele jocului Pigeon Agents de pe Steam, deci riscă o reclamație și confuzie la căutare.
 
 ## 1. Lobby: „Pigeon Plaza”
 
-- **Fountain:** locul de apariție, în mijloc.
-- **Portals:** patru, în semicerc, la vedere din prima secundă.
-- **Hat Shop, Optics, Armory, Gadget Lab:** magazinele, pe margine.
-- **Leaderboards:** Top Agents, Best Spy this week, Longest Undercover. Panou separat pentru Top Supporters.
-- **Pigeon School:** antrenamentul (punctul 5).
-- **Trophy Roof:** acoperiș cu trofee, unde se ajunge sărind; ceva de făcut între runde.
-- **Quest Board:** misiunile zilei.
+![Lobby](img/lobby.jpg)
+
+Piață rotundă de oraș vechi, după-amiază caldă, culori vii. Totul stă pe un cerc în jurul fântânii, așa că nimeni nu se rătăcește. Macheta 3D e în `mockup/`.
+
+- **Intrarea:** jucătorul apare în față, cu fântâna și cele patru portaluri drept înainte.
+- **Fountain:** în mijloc, cu statuia porumbelului cu fedora, semnul jocului.
+- **Portals:** patru căsuțe de porumbei, cu atât mai mari cu cât intră mai mulți. Deasupra scrie câți sunt și în cât timp pornește.
+- **Award boards:** patru panouri, câte două de fiecare parte a portalurilor (punctul 6).
+- **Hat Shop, Optics:** în stânga. **Armory, Gadget Lab:** în dreapta. Fiecare are pe acoperiș obiectul uriaș pe care îl vinde.
+- **Pigeon School:** în stânga intrării, primul lucru lângă un jucător nou.
+- **Agents of the Day:** podium în dreapta intrării, cu avatarele primilor trei.
+- **Porumbei adevărați** peste tot: fug când alergi prin ei, vin când le arunci pâine.
+- Mai târziu: **Trophy Roof**, unde se ajunge sărind, și **Quest Board** cu misiunile zilei.
 
 ## 2. Portaluri
 
@@ -62,7 +68,8 @@ Mai târziu, câte unul pe actualizare:
 - **Evenimente** care îi dau de gol pe agenți: guguit în cor, zborul stolului, pâinea, uliul, pisica.
 - **Mesaje** mici, pe margine, niciodată în centrul ecranului.
 - **Gazda unei runde private** alege cu sau fără indicii ajutătoare.
-- **Cine e scos** rămâne în joc ca fantomă: privește, pariază pe câștigător și poate speria stolul o singură dată.
+- **Cine e scos alege:** **Stay as ghost** sau **Back to plaza**. Butonul de ieșire rămâne la vedere tot timpul cât ești fantomă, iar penele câștigate până atunci se păstrează.
+- **Fantoma** zboară liber, pariază pe câștigător, votează cel mai convingător porumbel și poate speria stolul o singură dată. Nu poate vorbi cu cei vii și nu află cine e agent, ca să nu-i poată spune unui prieten.
 
 ## 5. Antrenamentul: „Pigeon School”
 
@@ -75,7 +82,24 @@ Cinci lecții scurte, fiecare cu recompensă o singură dată:
 
 Alături, un colț liber unde încerci orice gadget înainte să-l cumperi. Lecțiile nu sunt obligatorii; prima rundă a unui jucător nou are oricum boți ușori și indicii pornite.
 
-## 6. Pene și magazin
+## 6. Premii și clasamente
+
+La sfârșitul rundei se dau premii, cu numele câștigătorilor. Fiecare premiu câștigat adună un punct în clasamentul lui.
+
+| Premiu | Pentru |
+|---|---|
+| Best Actor | cel mai convingător porumbel, votat de fantome; fără destule fantome, cel cu suspiciunea cea mai mică |
+| Sharpest Eye | cei mai mulți agenți găsiți |
+| Deep Cover | nedemascat toată runda |
+| Pigeon Friend | niciun porumbel nevinovat împușcat și cel puțin un agent găsit |
+| Fortune Teller | fantoma care a ghicit câștigătorul |
+
+- Panourile arată locul, numele jucătorului și scorul, cu **This week** și **All time**. Locul tău apare mereu jos, chiar dacă nu ești între primii.
+- În lobby stau la început Best Actor, Sharpest Eye, Deep Cover și Top Supporters.
+- Se numără doar rundele cu cel puțin patru oameni, altfel clasamentul s-ar umple jucând singur cu boții.
+- Primii trei ai zilei au avatarul pe podium.
+
+## 7. Pene și magazin
 
 Moneda se numește **Feathers** și se câștigă jucând.
 
@@ -118,7 +142,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 - **Supporter Statue:** donații cu mulțumire în lobby și locul în Top Supporters, fără avantaje.
 - Server privat pentru prieteni.
 
-## 7. Alte idei adunate
+## 8. Alte idei adunate
 
 **Ca să revină**
 - Trei misiuni pe zi: „Get 2 agents without missing”, „Survive the hawk twice”.
@@ -127,10 +151,13 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 - Sezoane: Winter Market iarna, dovleci toamna.
 
 **Ca să râdă și să povestească**
-- **Wanted poster:** cel mai bun agent al zilei apare pe un afiș din lobby.
-- **Best acting award:** fantomele votează cel mai convingător porumbel.
+- **Transformarea:** un nor de pene la intrarea în portal, din avatar în porumbel, iar la demascare invers.
+- **Entrance of the winner:** câștigătorul se întoarce în lobby purtat de stol, cu numele lui deasupra pieței.
+- **Coo button:** în lobby poți gugui; dacă guguie zece jucători deodată, tot stolul își ia zborul.
+- **Pet pigeon:** un porumbel al tău care te urmează în lobby și poartă pălăria ta veche.
+- **Hidden crumbs:** cinci firimituri ascunse în lobby în fiecare zi, câteva Feathers.
+- **Group photo** înainte de start, cu toți cei din portal.
 - Titlu amuzant la final: „Shot 4 innocent pigeons”, „Ate for 90 seconds”.
-- Mod foto cu grupul, pe fântână.
 - Oameni pe hartă care dau de mâncare porumbeilor sau îi aleargă.
 
 **Ca hărțile să conteze**
@@ -142,7 +169,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 - Eliminare urmată de plictiseală: runde scurte și fantome cu rol.
 - Cozi goale: de aceea patru portaluri, nu șapte.
 
-## 8. Cum se construiește
+## 9. Cum se construiește
 
 - **Limbaj:** Luau, ținut ca fișiere aici și trimis în Roblox Studio cu Rojo.
 - **Locuri:** Plaza și Match, în același joc. Match încarcă harta votată.
@@ -167,7 +194,7 @@ Pălăriile văzute de toți ar da agenții de gol. De aceea, **în rundă le ve
 
 Pasul 1 răspunde la singura întrebare care contează la început: e distractiv să te prefaci că ești porumbel?
 
-## 9. De verificat înainte de lansare
+## 10. De verificat înainte de lansare
 
 Paginile oficiale Roblox nu s-au putut deschide de aici; ce urmează vine din rezultate de căutare și trebuie confirmat pe create.roblox.com.
 
