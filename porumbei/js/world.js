@@ -26,7 +26,7 @@ export class WorldBase {
     this.id = id; this.pics = pics; dice = seed([...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)); bind(); this.group = new T.Group(); this.cols = []; this.perches = []; this.parts = []; this.back = []; this.frz = new Frunzis(rnd); this.frzF = new Frunzis(rnd); this.jos = new Frunzis(rnd); this.leaves = []; this.anim = []; this.lamps = []; this.own = []; this.hide = []; this.life = new Life(); this.q = 0; this.ox = this.oz = 0; this.fogc = '#fff';
     this[id](); const wm = worldMaterial(), mk = (p, sh) => { if (!p.length) return; const m = new T.Mesh(merge(p), wm); m.castShadow = sh; m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); this.tris = (this.tris || 0) + m.geometry.index.count / 3; }; mk(this.parts, true); mk(this.back, false); this.parts = this.back = null;
     this.buildGrid(); this.end(); for (const [f, sh] of [[this.frz, true], [this.frzF, false], [this.jos, false]]) { const m = f.build(pics.verde, sh); if (m) { this.group.add(m); this.leaves.push(m); } }
-    this.life.build(); this.group.add(this.life.group); dice = Math.random; this.dress();
+    this.group.add(this.life.group); dice = Math.random; this.dress();
   }
   end() { this[this.id + 'End']?.(); }
   dress() { // împrejurimile din fotografie și valorile comune ale materialelor

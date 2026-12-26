@@ -41,3 +41,15 @@ export function cat(people, get) {
     people.put(p, c.x, (c.y || 0) + 0.005, c.z, c.yaw, S);
   } };
 }
+// Uliul, pescărușul și vrabia. path(t, dt) întoarce { x, y, z, ry, roll, pitch, flap, tuck, s } sau null; flap = cât de sus sunt aripile, tuck = cât de strânse
+export function bird(people, kind, path) {
+  let p = null, lag = 0, old = 0, up = 0; const sm1 = kind === 'vrabie' ? 0.35 : 1;
+  return { update(t, dt) {
+    const o = path(t, dt); if (!o) { if (p) p.mesh.visible = false; return; } if (!p) { if (!has(kind)) return; p = people.add(kind); if (!p) return; p.mesh.receiveShadow = false; } p.mesh.visible = true;
+    const r = p.rot, f = o.flap || 0, roll = o.roll || 0, k = Math.min(1, dt * 15), k2 = o.tuck || 0, sp = clamp((f - old) / Math.max(dt, 0.004) / 6, -1, 1); old = f; lag += (f - lag) * k; up += (Math.max(0, sp) - up) * Math.min(1, dt * 20); r.fill(0);
+    const hand = clamp((lag - f) * 1.5, -0.7, 0.7) - 0.1 - 0.12 * k2, sw = 0.22 * up * sm1 + 0.5 * k2, bk = 0.5 * up * sm1 + 0.95 * k2, tip = clamp((lag - f) * 0.8, -0.4, 0.4) + 0.06; p.dy = -f * 0.07 * sm1;
+    set(r, 0, o.pitch || 0, 0, roll); set(r, 1, -(o.pitch || 0) * 0.5, 0, -roll * 0.6); set(r, 2, 0.05 + (o.brake || 0) * 0.5, 0, -roll * 0.35 + 0.05 * Math.sin(t * 1.7));
+    for (const [b, s] of [[3, 1], [6, -1]]) { set(r, b, 0.1 * sp * sm1, s * (-0.35 * k2 + sw * 0.6), s * f); set(r, b + 1, 0, s * bk, s * hand); set(r, b + 2, 0, s * bk * 0.35, s * tip); }
+    people.put(p, o.x, o.y, o.z, o.ry, o.s || 1);
+  } };
+}

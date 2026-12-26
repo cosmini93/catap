@@ -1,6 +1,6 @@
 // Plantele: ramuri, flori și frunze fotografiate, prinse pe copaci crescuți după câteva reguli simple.
 import * as T from '../vendor/three.module.min.js';
-import { use, patch, LAMP, OCC, NOISE, SKYVIS, clock } from './look.js';
+import { use, patch, LAMP, OCC, NOISE, SKYVIS, clock, LUMINA } from './look.js';
 
 // Unde stă fiecare ramură în poză: u0, v0, u1, v1, lățime/înălțime, unde iese codița
 const R3 = 1 / 3, CARD = {
@@ -44,11 +44,7 @@ vec3 vant(vec3 p){float k=aE.x*aE.x,g=.55+.45*sin(uT*.31+p.x*.05+p.z*.04),a=uT*1
 // La depărtare pozele se micșorează și frunzele subțiri ar dispărea: alfa crește odată cu micșorarea.
 const CUT = `vec4 frz(sampler2D m,vec2 u){vec4 t=texture2D(m,u);vec2 z=vec2(textureSize(m,0)),dx=dFdx(u)*z,dy=dFdy(u)*z;float l=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));t.a*=1.+l*.22;return t;}\n`;
 // Lumina care trece prin frunze: din spate se văd aprinse, iar umbra dintre ele nu e niciodată neagră.
-const TRECE = `
-void RE_Frunza(const in IncidentLight l,const in vec3 P,const in vec3 N,const in vec3 V,const in vec3 K,const in PhysicalMaterial m,inout ReflectedLight r){RE_Direct_Physical(l,P,N,V,K,m,r);float nl=dot(N,l.direction),b=.5-.5*nl;r.directDiffuse+=l.color*RECIPROCAL_PI*(gT*b*(.42+1.5*pow(saturate(dot(-V,l.direction)),5.))+m.diffuseColor*saturate(.22-abs(nl-.02)*.5));}
-#undef RE_Direct
-#define RE_Direct RE_Frunza
-float umbra(float s){return mix(.16+.12*gAO,1.,s);}`;
+const TRECE = LUMINA + 'float umbra(float s){return mix(.16+.12*gAO,1.,s);}';
 const soft = () => { const sh = T.ShaderChunk.lights_fragment_begin; if (!sh.includes('getShadow( directionalShadowMap')) throw new Error('shader: umbra'); return sh.replace('getShadow( directionalShadowMap', 'umbra( getShadow( directionalShadowMap').replace(/(vDirectionalShadowCoord\[ i \] \))/, '$1 )'); };
 function leafMaterial(map) {
   const m = new T.MeshStandardMaterial({ map, side: T.DoubleSide, roughness: 0.62, metalness: 0, alphaToCoverage: true }); m.customProgramCacheKey = () => 'frunza';

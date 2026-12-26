@@ -17,7 +17,7 @@ export const MAPS = [
 // ce fotografii îi trebuie fiecărei hărți: f = pavaje, m = materiale (numerele din world.js)
 const ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 export const NEED = { parc: { f: ['iarba', 'alee'], m: ALL, p: ['bunica', 'bunic', 'vanzatoare', 'doamna', 'domn', 'copil', 'fata'] }, piata: { f: ['dale', 'istria'], m: ALL, p: ['doamna_s', 'turist', 'ospatar', 'vanzatoare', 'bunica', 'domn', 'fata', 'copil'] }, gara: { f: ['peron'], m: ALL, p: ['turist', 'bunic', 'domn', 'mecanic', 'doamna'] }, acoperis: { f: ['terasa', 'dale'], m: ALL, p: [] }, port: { f: ['pavele', 'beton'], m: ALL, p: ['docher', 'mecanic'] }, iarna: { f: ['zapada', 'pavele'], m: ALL, p: ['mos', 'vanzatoare', 'doamna', 'domn', 'bunica', 'copil', 'fata'] } };
-for (const k in NEED) NEED[k].p.push('pisica'); // animalele vin pe orice hartă
+for (const k in NEED) NEED[k].p.push('pisica', 'uliu', 'vrabie', ...(['piata', 'acoperis', 'port'].includes(k) ? ['pescarus'] : [])); // animalele
 export const PIGEON = [{ p: [0, 0.62, 0], r: [0.42, 0.42, 0.62], k: 0.12 }, { p: [0, 0.85, 0.36], r: [0.3, 0.36, 0.3], k: 0.2 }, { p: [0, 1.28, 0.52], r: [0.2, 0.21, 0.24], k: 0.14 }, { a: [0, 1.25, 0.7], b: [0, 1.2, 0.92], r: 0.06, q: 0.02, k: 0.04 }, { a: [0, 0.6, -0.45], b: [0, 0.42, -1.15], r: 0.2, q: 0.1, k: 0.12 }, { a: [0.33, 0.72, 0.1], b: [0.24, 0.5, -0.75], r: 0.16, q: 0.07, m: 1, k: 0.07 }, { a: [0.14, 0.3, 0.05], b: [0.15, 0, 0.1], r: 0.055, m: 1, k: 0.03 }, { p: [0.15, 0.02, 0.17], r: [0.09, 0.04, 0.17], m: 1, k: 0.03 }];
 
 const RUGINIU = { fade: 0.9, tint: [[1.75, 0.72, 0.2], [1.6, 0.86, 0.22], [1.35, 0.5, 0.18]] }, GALBUI = { fade: 0.72, tint: [[1.5, 1.12, 0.28], [1.25, 1.1, 0.3], [1.6, 1.05, 0.24]] }; // toamna: verdele din poză trece în ruginiu și galben
@@ -131,7 +131,7 @@ export class World extends WorldBase {
   acoperisEnd() {
     this.group.add(smoke([[1.55, 3, 5.0, 0.62], [12.95, 4.4, 5.4, 0.6], [-15.4, 17, 4.8, 0.55], [2.05, -17.4, 4.6, 0.58]], '#b3a39c', { op: 0.36, wind: 1.9, up: 4.4, n: 12, v: 0.11 }));
     this.anim.push(t => { const k = Math.sin(t * 1.3) > -0.96 || Math.sin(t * 31) > 0 ? 2.4 : 0.7; this.neon.material.color.setScalar(k); });
-    for (let i = 0; i < 4; i++) this.life.bird('gull', t => { const a = t * (0.16 + i * 0.02) + i * 1.7, r = 30 + i * 6; return { x: Math.cos(a) * r, y: 13 + i * 2.5 + Math.sin(t * 0.4 + i) * 1.6, z: Math.sin(a) * r, ry: -a, roll: 0.25, flap: Math.sin(t * 5 + i * 2) * 0.35 * Math.max(0, Math.sin(t * 0.7 + i)) + 0.12, s: 1.1 }; });
+    for (let i = 0; i < 4; i++) this.life.bird('pescarus', t => { const a = t * (0.16 + i * 0.02) + i * 1.7, r = 30 + i * 6; return { x: Math.cos(a) * r, y: 13 + i * 2.5 + Math.sin(t * 0.4 + i) * 1.6, z: Math.sin(a) * r, ry: -a, roll: 0.25, flap: Math.sin(t * 9 + i * 2) * 0.5 * Math.max(0, Math.sin(t * 0.7 + i)) + 0.1, s: 1.1 }; });
   }
 }
 Object.assign(World.prototype, MORE);

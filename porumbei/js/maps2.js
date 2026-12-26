@@ -34,7 +34,7 @@ export const MORE = {
   },
   piataEnd() {
     const w = water(new T.CircleGeometry(1.8, 28).rotateX(-1.5708), '#2f7f92', { amp: 0.15 }); w.position.set(-12.6, 1.35, 10.6); this.group.add(w);
-    for (let i = 0; i < 5; i++) this.life.bird('gull', t => { const a = -t * (0.2 + i * 0.02) + i * 1.3, r = 24 + i * 5; return { x: Math.cos(a) * r, y: 21 + i * 2 + Math.sin(t * 0.5 + i), z: Math.sin(a) * r, ry: PI - a, roll: -0.25, flap: Math.sin(t * 7 + i * 2) * 0.4 * Math.max(0, Math.sin(t * 0.9 + i)) + 0.1, s: 0.7 }; });
+    for (let i = 0; i < 5; i++) this.life.bird('pescarus', t => { const a = -t * (0.2 + i * 0.02) + i * 1.3, r = 24 + i * 5; return { x: Math.cos(a) * r, y: 21 + i * 2 + Math.sin(t * 0.5 + i), z: Math.sin(a) * r, ry: PI - a, roll: -0.25, flap: Math.sin(t * 9 + i * 2) * 0.5 * Math.max(0, Math.sin(t * 0.9 + i)) + 0.1, s: 1 }; });
   },
   bike(x, z, q, c) { this.at(x, z, q, () => { for (const s of [-1, 1]) { this.geo(new T.TorusGeometry(0.95, 0.06, 6, 26), s * 1.5, 1, 0, '#22252a', 0); this.geo(new T.TorusGeometry(0.88, 0.025, 4, 26), s * 1.5, 1, 0, '#c9cdd0', METAL); for (let i = 0; i < 6; i++) this.geo(new T.CylinderGeometry(0.012, 0.012, 1.75, 3).rotateZ(i * 0.524), s * 1.5, 1, 0, '#c9cdd0', METAL); } const t = (p, r = 0.06, k = c, m = METAL) => this.tube(p, r, k, m, { seg: 1, n: 6 }); t([[-1.5, 1, 0], [-0.2, 0.95, 0]]); t([[-1.5, 1, 0], [-0.6, 2.35, 0]]); t([[-0.2, 0.95, 0], [-0.7, 2.6, 0]]); t([[-0.6, 2.35, 0], [1.1, 2.45, 0]]); t([[-0.2, 0.95, 0], [1.15, 2.2, 0]]); t([[1.5, 1, 0], [1.05, 2.9, 0]]); this.tube([[0.95, 2.95, 0.5], [1.15, 2.95, 0.3], [1.05, 2.9, 0], [1.15, 2.95, -0.3], [0.95, 2.95, -0.5]], 0.05, '#2a2c30', METAL, { seg: 10, n: 5 }); this.ball(-0.74, 2.72, 0, 0.26, '#6a3b24', 14, { sx: 1.35, sy: 0.45, sz: 0.7 }); this.ball(-0.2, 0.95, 0, 0.17, '#c9cdd0', METAL, { n: 10 }); this.box(1.7, 0, 0.7, 0.9, 2.35, 0.6, '#b8854a', PLANK, { solid: false }); this.flowers(1.7, 0, 0.5, 0.7, 2.75, 7); this.tube([[-0.1, 0.95, 0.1], [0.1, 0, 0.5]], 0.035, '#2a2c30', METAL, { seg: 1 }); this.col({ x: 0, z: 0, hx: 2.3, hz: 0.24, y0: 0, y1: 2.5, soft: 0 }); this.perch(-0.74, 0, 2.6, 0.02, 0.02); }); },
 
@@ -87,7 +87,7 @@ export const MORE = {
   },
   portEnd() {
     const w = water(new T.PlaneGeometry(40, 160, 1, 1).rotateX(-1.5708), '#1c2622', { k: 0.6, amp: 0.3, sp: 0.8, solid: 1 }); w.position.set(-43, -2.1, 0); this.group.add(w); this.hide.push(w);
-    for (let i = 0; i < 5; i++) this.life.bird('gull', t => { const a = t * (0.17 + i * 0.02) + i * 1.7, r = 14 + i * 5; return { x: -20 + Math.cos(a) * r, y: 14 + i * 2 + Math.sin(t * 0.4 + i) * 1.6, z: Math.sin(a) * r, ry: -a, roll: 0.25, flap: Math.sin(t * 5 + i * 2) * 0.4 * Math.max(0, Math.sin(t * 0.7 + i)) + 0.14, s: 1 }; });
+    for (let i = 0; i < 5; i++) this.life.bird('pescarus', t => { const a = t * (0.17 + i * 0.02) + i * 1.7, r = 14 + i * 5; return { x: -20 + Math.cos(a) * r, y: 14 + i * 2 + Math.sin(t * 0.4 + i) * 1.6, z: Math.sin(a) * r, ry: -a, roll: 0.25, flap: Math.sin(t * 9 + i * 2) * 0.5 * Math.max(0, Math.sin(t * 0.7 + i)) + 0.12, s: 1.1 }; });
   },
 
   // ================= TÂRGUL DE IARNĂ =================
